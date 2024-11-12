@@ -23,6 +23,11 @@ whereas a non-TCG OPAL capable drive will display:
 Error: ioctl IOC_OPAL_DISCOVERY failed
 ```
 So if your drive supports TCG Opal you can continue; otherwise you can step readying here.
+You might also get this:
+```
+ERROR : NVMe device discovery is not supported
+```
+which indicates that you are running on an older kernel; OPAL discovery got added with commit 9fb10726ecc5 ("block: sed-opal: Implement IOC_OPAL_DISCOVERY"), so upgrading your system is a good idea.
 
 ## Get the TCG OPAL PSID
 
