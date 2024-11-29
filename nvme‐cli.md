@@ -1,4 +1,0 @@
-This wiki collects additional documentation, tips and tricks, etc. around the nvme-cli project. 
-
-* [Building nvme‐cli](Building-nvme‐cli)
-* [Enable TCG Opal support with nvme‐cli and cryptsetup](Enable-TCG-Opal-support-with-nvme‐cli-and-cryptsetup)
