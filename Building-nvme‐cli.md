@@ -12,6 +12,11 @@ $ build.sh -m muon
 
 For some older distributions additional packages need to be installed, see sections below
 
+## Fedora
+```shell
+# dnf install json-c-devel openssl-devel keyutils-libs-devel dbus-devel python3-devel
+```
+
 ## CentOS 8
 ```shell 
 $ dnf config-manager --set-enabled powertools
