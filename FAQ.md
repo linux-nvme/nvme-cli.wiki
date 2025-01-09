@@ -1,4 +1,4 @@
-* `nvme list` shows wrong disk/block size
+## `nvme list` shows wrong disk/block size
 
 nvme-cli v2 relies on the kernel reporting the correct disk/block size via the sysfs interface. 
 
