@@ -29,3 +29,13 @@ $ dnf install glibc-static
 ```shell
 $ yum install glibc-static
 ```
+
+## Ubuntu 24.04
+Dependencies (if using meson)
+```shell
+$ sudo apt install gcc make git
+$ sudo pip3 install meson 
+$ sudo apt-get install python3 python3-pip python3-setuptools python3-wheel ninja-build
+
+$ sudo apt install cmake swig libjson-c-dev libssl-dev libkeyutils-dev pkg-config
+```
