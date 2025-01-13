@@ -13,7 +13,7 @@ nvme connect arguments that may need IPv6 considerations. A scoped address suffi
 
 Example:
 ```shell
-$ nvme-cli-v2.11/.build/nvme connect -t rdma -s 4420 -a fe80::020c:caff:fe12:2a0c%enp129s0f0np0 -i 2 -n nqn.2014-08.com.example:nvme.1
+# nvme connect -t rdma -s 4420 -a fe80::020c:caff:fe12:2a0c%enp129s0f0np0 -i 2 -n nqn.2014-08.com.example:nvme.1
 ```
 
 ## TCP (IPv6)
