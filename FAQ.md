@@ -13,3 +13,9 @@ and Linux kernel has (v6.8):
 
 `nvme id-ns` shows the correct disk/block size because it will issue a command to read the current value.
 
+## nvme list shows old firmware version after firmware udpate
+
+nvme-cli reads the firmware version from sysfs. Older kernel don't update the firmware entry in sysfs after an firmware upgrade. After 
+a reboot the correct version will be shown. Altnernative you can use `nvme id-ctrl` to check the firmware version.
+
+- https://github.com/torvalds/linux/commit/a8eb6c1ba48b
