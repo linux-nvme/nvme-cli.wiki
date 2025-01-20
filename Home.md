@@ -6,3 +6,4 @@ This wiki collects additional documentation, tips and tricks, etc. around the nv
 * [How to Set Up inband authentication](Authentication)
 * [How to Set Up TLS for NVMe-TCP](How-to-Set-Up-TLS-for-NVMe‐TCP)
 * [OCP documentation](OCP-documentation)
+* [Frequently Asked Questions](FAQ)
