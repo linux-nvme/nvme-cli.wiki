@@ -2,7 +2,7 @@
 
 It's more of a "feature" than an issue. The kernel will not allow user space to map a device's IO memory when that config option is set and the tooling can't get around that limitation.
 
-When the Linux kernel is configured with CONFIG_IO_STRICT_DEVMEM, the kernel prevents user space to map IO memory to userspace. Either compile a kernel without this option enabled or set the kernel command line option `io_memory=relaxed`.
+When the Linux kernel is configured with CONFIG_IO_STRICT_DEVMEM, the kernel prevents user space to map IO memory to userspace. Either compile a kernel without this option enabled or set the kernel command line option `iomem=relaxed`.
 
 Also when secure boot is enabled the `lockdown` is activated, which prevents mapping PCI bars to user space.
 
