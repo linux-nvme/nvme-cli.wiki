@@ -1,3 +1,11 @@
+## nvme show-regs /dev/nvme0 returns: nvme0 failed to map
+
+It's more of a "feature" than an issue. The kernel will not allow user space to map a device's IO memory when that config option is set and the tooling can't get around that limitation.
+
+When the Linux kernel is configured with CONFIG_IO_STRICT_DEVMEM, the kernel prevents user space to map IO memory to userspace. Either compile a kernel without this option enabled or set the kernel command line option `io_memory=relaxed`.
+
+Also when secure boot is enabled the `lockdown` is activated, which prevents mapping PCI bars to user space.
+
 ## `nvme list` shows wrong disk/block size
 
 nvme-cli v2 relies on the kernel reporting the correct disk/block size via the sysfs interface. 
