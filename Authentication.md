@@ -12,7 +12,12 @@ which will print out the key in the so-called transport encoding format. Per def
 
 The length of the key depends on the selected hash function (SHA-256 will generate 32 bytes, SHA-384 48 bytes, and SHA-512 64 bytes); if no hash function is specified the key length can be selected via the `--key-length` option.
 
-Secure concatenation only supports SHA-256 and SHA-384 (ie `--hmac=1` or `--hmac=2'), so keys with SHA-512 should not be used with secure concatenation. They can be used, but then only the relevant bytes of the key will be used.
+```bash
+# nvme gen-dhchap-key --hmac=2 --nqn=nqn.2014-08.org.nvmexpress:uuid:befdec4c-2234-11b2-a85c-ca77c773af36
+DHHC-1:02:d4gmzh5i0I3npDMWAmJX/nAvAw7ioKmS2w44ceutFeObYDFG/r6zOB3UW0FLzevsI7XDJg==:
+```
+
+Secure concatenation only supports SHA-256 and SHA-384 (ie `--hmac=1` or `--hmac=2`), so keys with SHA-512 should not be used with secure concatenation as the remaining bits of the key will be ignored for hash functions using shorter hash lengths.
 
 ## Establishing an authenticated connection
 
