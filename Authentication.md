@@ -55,7 +55,7 @@ Target configuration for DH-HMAC-CHAP is done in the 'host' section:
 
 The authentication type (uni- or bidirectional) is controlled by the host, so a uni-direction authentication will be successful even if both (host and controller keys) are present in the target configuration.
 
-The parameter `dhchap_hash` specifies which HMAC function will be used for the DH-HMAC-CHAP protocol. The value is independent on the `--hmac` parameter specified for the HMAC transformation of the key, but the key length of the key should be larger or equal than the hash size required by the selected HMAC function.
+The parameter `dhchap_hash` specifies which HMAC function will be used for the DH-HMAC-CHAP protocol. Possible values are `hmac(sha256)` (the default), `hmac(sha384)`, and `hmac(sha512)`. The value is independent on the `--hmac` parameter specified for the HMAC transformation of the key, but the key length of the key should be larger or equal than the hash size required by the selected HMAC function.
 
 The parameter `dhchap_dhgroup` specifies which FFDHE group should be used for the DH-HMAC-CHAP protocol. Possible values are `ffdhe2048`, `ffdhe3072`, `ffdhe4096`, `ffdhe6144', and `ffdhe8192`. If no group is specified the Diffie-Hellman exchange of the DH-HMAC-CHAP protocol is not performed, and no shared secret will be generated. For secure concatenation a non-null value is required as the TLS key is generated from the shared secret of the Diffie-Hellman exchange.
 
