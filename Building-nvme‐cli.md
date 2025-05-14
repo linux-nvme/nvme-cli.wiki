@@ -17,17 +17,12 @@ For some older distributions additional packages need to be installed, see secti
 # dnf install json-c-devel openssl-devel keyutils-libs-devel dbus-devel python3-devel
 ```
 
-## CentOS 8
+## CentOS stream 9 (just copied the installation from CentOS 8)
 ```shell 
 $ dnf config-manager --set-enabled powertools
 $ dnf search glibc
 $ dnf provides */libc.a
 $ dnf install glibc-static
-```
-
-## CentOS 7
-```shell
-$ yum install glibc-static
 ```
 
 ## Ubuntu 24.04
@@ -38,4 +33,19 @@ $ sudo pip3 install meson
 $ sudo apt-get install python3 python3-pip python3-setuptools python3-wheel ninja-build
 
 $ sudo apt install cmake swig libjson-c-dev libssl-dev libkeyutils-dev pkg-config
+```
+
+For EOL distributions below are not supported for the muon minimal build
+
+## CentOS 8 (EOL so unsupported)
+```shell 
+$ dnf config-manager --set-enabled powertools
+$ dnf search glibc
+$ dnf provides */libc.a
+$ dnf install glibc-static
+```
+
+## CentOS 7 (EOL so unsupported)
+```shell
+$ yum install glibc-static
 ```
