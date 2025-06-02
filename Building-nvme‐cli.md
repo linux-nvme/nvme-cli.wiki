@@ -35,6 +35,11 @@ $ sudo apt-get install python3 python3-pip python3-setuptools python3-wheel ninj
 $ sudo apt install cmake swig libjson-c-dev libssl-dev libkeyutils-dev pkg-config
 ```
 
+## SUSE Linux Enterprise 15 Service Pack 7
+```shell
+# zypper install  git meson gcc libjson-c-devel keyutils-devel openssl-devel
+```
+
 For EOL distributions below are not supported for the muon minimal build
 
 ## CentOS 8 (EOL so unsupported)
