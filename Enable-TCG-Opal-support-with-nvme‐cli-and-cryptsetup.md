@@ -58,7 +58,7 @@ Your SED drive is now ready for use. You _could_ initialize it using nvme-cli:
 which will ask you for a new password, which you then need for unlocking the drive.
 You can check the locking state of the drive with:
 ```
-# nvme discover /dev/nvme0n1
+# nvme sed discover /dev/nvme0n1
 ```
 which will then display:
 ```
