@@ -14,9 +14,9 @@ First, your drive has to be TCG OPAL capable. 'nvme sed discover' will give you 
 For a TCG OPAL capable drive the result will be something like:
 ```
 Locking Features:
-        Locking Supported:         Yes
-        Locking Feature Enabled:   No
-        Locked:                    No
+        Locking Supported:         yes
+        Locking Feature Enabled:   no
+        Locked:                    no
 ```
 whereas a non-TCG OPAL capable drive will display:
 ```
@@ -63,9 +63,9 @@ You can check the locking state of the drive with:
 which will then display:
 ```
 Locking Features:
-        Locking Supported:         Yes
-        Locking Feature Enabled:   Yes
-        Locked:                    No
+        Locking Supported:         yes
+        Locking Feature Enabled:   yes
+        Locked:                    no
 ```
 However, the big drawback with 'nvme sed initialize' is that it will lock the _entire_ drive, so upon reboot you have to enter the password in order to access anything on the drive. Which unfortunately includes your BIOS, so your machine most likely will not be able to boot.
 
