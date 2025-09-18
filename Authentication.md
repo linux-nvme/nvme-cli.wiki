@@ -46,7 +46,7 @@ Once the connection is established the configuration can be saved with
 nvme config --scan --update
 ```
 
-Once that is done the resulting configuration will be picked up when calling e.g. 'nvme connect-all' and the connect will be re-established with the saved parameters.
+Once that is done the resulting configuration will be picked up when calling e.g. `nvme connect-all` and the connection will be re-established with the saved parameters.
 
 ## Configuring the target
 
