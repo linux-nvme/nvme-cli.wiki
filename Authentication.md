@@ -39,6 +39,14 @@ nvme connect --transport tcp --traddr 192.168.154.148 --trsvcid 4420 \
              --dhchap-secret DHHC-1:00:2wKd3YDIcRMN/rCJa/k60E8xBQMw+2D9UnigSQ6YFkEHV3Yy: \
              --dhchap-ctrl-secret DHHC-1:00:G8VM77bVd+P4GVG8GFhbrUqqapcRfKLC4T63ADOaHSVLtWE3:
 ```
+### Saving the authentication configuration
+
+Once the connection is established the configuration can be saved with
+```bash
+nvme config --scan --update
+```
+
+Once that is done the resulting configuration will be picked up when calling e.g. 'nvme connect-all' and the connect will be re-established with the saved parameters.
 
 ## Configuring the target
 
