@@ -28,3 +28,7 @@ a reboot the correct version will be shown. Alternatively you can use `nvme id-c
 
 Linux kernel fix (v6.2)
 - https://github.com/torvalds/linux/commit/a8eb6c1ba48bddea82e8d74cbe6e119f006be97d
+
+If this still doesn't fix your problem, it needs to be addressed in the kernel. `nvme list` is a non privileged operation and thus can't issue any NVMe Commands via the passthru interface. This is on purpose. 
+
+The workaround is to use `nvme id-ctrl`, reset the PCI device or reboot the machine.
