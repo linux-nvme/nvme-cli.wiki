@@ -24,6 +24,6 @@ and Linux kernel has (v6.8):
 ## `nvme list` shows old firmware version after firmware udpate
 
 nvme-cli reads the firmware version from sysfs. Older kernel don't update the firmware entry in sysfs after an firmware upgrade. After 
-a reboot the correct version will be shown. Altnernative you can use `nvme id-ctrl` to check the firmware version.
+a reboot the correct version will be shown. Alternatively you can use `nvme id-ctrl` to check the firmware version.
 
-- https://github.com/torvalds/linux/commit/a8eb6c1ba48bddea82e8d74cbe6e119f006be97d
+- https://github.com/torvalds/linux/commit/a8eb6c1ba48bddea82e8d74cbe6e119f006be97d (v6.2)
