@@ -8,3 +8,4 @@ This wiki collects additional documentation, tips and tricks, etc. around the nv
 * [OCP documentation](OCP-documentation)
 * [NVMe Prometheus Exporter](NVMe-Prometheus-Exporter)
 * [Frequently Asked Questions](FAQ)
+* [Using `--host-traddr` and `--host-iface`](Using `--host-traddr` and `--host-iface`)
