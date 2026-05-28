@@ -45,29 +45,32 @@ During shutdown, the correct ordering is:
 
 If `nvme disconnect-all` runs too early, mounted filesystems may hang or shutdown may fail because the remote block devices disappear before unmounting completes.
 
-The recommended solution is to use a **systemd drop-in override** for `nvme-disconnect.service` instead of modifying vendor unit files directly.
+The recommended solution is to create a dedicated systemd service and use a systemd drop-in override instead of modifying vendor unit files directly.
 
-The default `nvme-disconnect.service` already participates in shutdown ordering, but systems with remote mounts may need additional dependencies to guarantee that all mount units are stopped first.
-
-Create an override:
+Create a new service:
 
 ```bash
-sudo systemctl edit nvme-disconnect.service
-```
-
-Add:
-
-```ini
+sudo tee /etc/systemd/system/nvme-disconnect.service >/dev/null <<'EOF'
 [Unit]
-After=remote-fs.target umount.target
+Description=Disconnect NVMe Fabrics devices at shutdown
+DefaultDependencies=no
 Before=network.target shutdown.target
-Conflicts=shutdown.target
+After=remote-fs.target umount.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nvme disconnect-all
+
+[Install]
+WantedBy=shutdown.target
+EOF
 ```
 
-Then reload systemd:
+Enable the service:
 
 ```bash
 sudo systemctl daemon-reload
+sudo systemctl enable nvme-disconnect.service
 ```
 
 This ensures that:
@@ -76,15 +79,15 @@ This ensures that:
 - `nvme disconnect-all` is executed afterwards,
 - networking remains available until disconnect processing is complete.
 
-Do **not** edit `/usr/lib/systemd/system/nvme-disconnect.service` directly.
+Do **not** place local modifications into `/usr/lib/systemd/system/`.
 
-Using `systemctl edit` creates a drop-in override under:
+If later versions of `nvme-cli` ship a vendor-provided unit, local customizations should instead be placed under:
 
 ```text
-/etc/systemd/system/nvme-disconnect.service.d/
+/etc/systemd/system/<unit>.d/
 ```
 
-which is the correct and distribution-safe systemd override mechanism.
+using `systemctl edit`.
 
 Additional information about systemd unit overrides can be found in:
 
