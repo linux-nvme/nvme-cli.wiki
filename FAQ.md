@@ -95,5 +95,4 @@ man systemctl
 
 Relevant project documentation:
 
-- https://github.com/linux-nvme/nvme-cli/wiki
 - https://www.freedesktop.org/software/systemd/man/systemd.unit.html
