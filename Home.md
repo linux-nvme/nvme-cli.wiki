@@ -9,3 +9,4 @@ This wiki collects additional documentation, tips and tricks, etc. around the nv
 * [NVMe Prometheus Exporter](NVMe-Prometheus-Exporter)
 * [Frequently Asked Questions](FAQ)
 * [Using `--host-traddr` and `--host-iface`](https://github.com/linux-nvme/nvme-cli/wiki/Using-%E2%80%90%E2%80%90host%E2%80%90traddr-and-%E2%80%90%E2%80%90host%E2%80%90iface)
+* [How to add a new INI configuration parameter](https://github.com/linux-nvme/nvme-cli/wiki/How-to-add-a-new-INI-configuration-parameter)
