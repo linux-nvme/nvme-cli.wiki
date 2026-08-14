@@ -138,10 +138,11 @@ The comment is the important part of this step, not the code: a migration mappin
 
 ## Further reading
 
-`persistent`/EPCSD landed across several PRs:
+`persistent`/EPCSD landed across several PRs (it took a few iterations to get it right):
 
-* [PR #3698](https://github.com/linux-nvme/nvme-cli/pull/3698) (core INI/config support) 
-* [PR #3708](https://github.com/linux-nvme/nvme-cli/pull/3708) (`nvme config create`) 
-* [PR #3776](https://github.com/linux-nvme/nvme-cli/pull/3776) (nvme: redesign --persistent, remove --epcsd/--no-epcsd)
+* [PR #3698](https://github.com/linux-nvme/nvme-cli/pull/3698) — core INI/config support 
+* [PR #3708](https://github.com/linux-nvme/nvme-cli/pull/3708) — add `nvme config create` 
+* [PR #3776](https://github.com/linux-nvme/nvme-cli/pull/3776) — introduce STRENUM
+* [PR #3811](https://github.com/linux-nvme/nvme-cli/pull/3811) — fix to `dc_decide()` disconnect logic
 
-The last PR in particular is where STRENUM was introduced. Read those diffs for the complete, real change if this walkthrough's excerpts aren't enough context.
+Read those diffs for the full change if this walkthrough's excerpts aren't enough context.
