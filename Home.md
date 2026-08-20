@@ -6,6 +6,7 @@ nvme-cli project.
 
 ## Connecting to NVMe-oF Targets
 * [How to connect to a target](How-to-connect-to-a-target)
+* [How to connect to a target over Fibre Channel](How-to-connect-over-Fibre-Channel)
 * [How to configure NVMe-oF connections (nvme-fabrics.conf)](How-to-configure-NVMe-oF-connections)
 * [Using `--host-traddr` and `--host-iface`](Using-‐‐host‐traddr-and-‐‐host‐iface)
 * [How to set up inband authentication](How-to-set-up-inband-authentication)
