@@ -62,10 +62,19 @@ creating and making the keys persistent over boot cycles are not necessary.
 To stress this point, the nvme-cli is explicitly trying to avoid handling the
 keys, the only requirement is that the keys are present in the keystore.
 
+> nvme-cli 3.0 moved key management into a `nvme keys` plugin, e.g. `nvme
+> gen-tls-key` is now `nvme keys gen-tls`. The commands below use the 3.0 names;
+> the 2.x names are noted alongside them and still work today as deprecated
+> aliases that print a warning on stderr, but may be removed in a future
+> release. One exception: `nvme check-tls-key --insert` has no equivalent under
+> `nvme keys check-tls` -- use `nvme keys insert-tls` instead (see below).
+
 #### Creating a New Key
 
+`nvme gen-tls-key` in nvme-cli 2.x, now `nvme keys gen-tls`:
+
 ```bash
-nvme gen-tls-key \
+nvme keys gen-tls \
   --hostnqn nqn.2014-08.org.nvmexpress:uuid:befdec4c-2234-11b2-a85c-ca77c773af36 \
   --subsysnqn nqn.io-1 --hmac 1 --identity 1 --insert --keyfile /etc/nvme/tls-keys
 ```
@@ -75,16 +84,22 @@ appends the derived TLS PSK to the keyfile (`/etc/nvme/tls-keys`).
 
 ### Inserting an Existing Key
 
+`nvme check-tls-key --insert` in nvme-cli 2.x; 3.0 split checking and inserting
+into separate commands, so this is now `nvme keys insert-tls` (which always
+inserts -- there is no `--insert` flag to leave out):
+
 ```bash
-nvme check-tls-key \
+nvme keys insert-tls \
   --hostnqn nqn.2014-08.org.nvmexpress:uuid:befdec4c-2234-11b2-a85c-ca77c773af36 \
   --subsysnqn nqn.io-1 --identity 1 \
   --keydata NVMeTLSkey-1:01:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACtVQoZ: \
-  --insert --keyfile /etc/nvme/tls-keys
+  --keyfile /etc/nvme/tls-keys
 ```
 
 This command inserts the configured key (`--keydata`) into the kernel keyring
-and appends the derived TLS PSK to the keyfile.
+and appends the derived TLS PSK to the keyfile. To check whether a key is
+already loaded without inserting it, use `nvme keys check-tls` (nvme-cli 2.x:
+`nvme check-tls-key`, without `--insert`).
 
 ### Loading Keys on Boot or Module Load
 
@@ -94,15 +109,17 @@ provides the `psk` type keystore, so it is only possible to load keys into the
 keystore when the nvme-tcp module is available:
 
 ```bash
-nvme tls --import --keyfile /etc/nvme/tls-keys
+nvme keys import --keyfile /etc/nvme/tls-keys
 ```
+
+(nvme-cli 2.x: `nvme tls --import --keyfile ...`.)
 
 The `70-nvmf-keys.rules` udev rule
 ([source](https://github.com/linux-nvme/nvme-cli/blob/master/nvmf-autoconnect/udev-rules/70-nvmf-keys.rules.in))
 will load keys from `/etc/nvme/tls-keys` automatically.
 
 ```udev
-ACTION=="add", SUBSYSTEM=="module", KERNEL=="nvme_tcp", TEST=="@SYSCONFDIR@/tls-keys", RUN+="@SBINDIR@/nvme tls --import --keyfile @SYSCONFDIR@/tls-keys"
+ACTION=="add", SUBSYSTEM=="module", KERNEL=="nvme_tcp", TEST=="@SYSCONFDIR@/nvme/tls-keys", RUN+="@SBINDIR@/nvme keys import --keyfile @SYSCONFDIR@/nvme/tls-keys"
 ```
 
 ### Recommendation for Handling TLS Keys
@@ -120,41 +137,30 @@ connection:
 nvme connect --transport tcp --traddr 192.168.154.148 --trsvcid 4420 \
              --hostnqn nqn.2014-08.org.nvmexpress:uuid:befdec4c-2234-11b2-a85c-ca77c773af36 \
              --hostid befdec4c-2234-11b2-a85c-ca77c773af36 \
-             --nqn nqn.io-1 --tls --dump-config --output-format json
+             --nqn nqn.io-1 --tls
 ```
 
-Of course, if you don't need a JSON configuration you can omit the
-`--dump-config` and `--output-format json` options. The resulting JSON output
-can be saved to simplify future connections:
-
-```json
-[
-  {
-    "hostnqn": "nqn.2014-08.org.nvmexpress:uuid:befdec4c-2234-11b2-a85c-ca77c773af36",
-    "hostid": "befdec4c-2234-11b2-a85c-ca77c773af36",
-    "subsystems": [
-      {
-        "nqn": "nqn.io-1",
-        "ports": [
-          {
-            "transport": "tcp",
-            "traddr": "192.168.154.148",
-            "trsvcid": "4420",
-            "dhchap_key": "none",
-            "tls": true
-          }
-        ]
-      }
-    ]
-  }
-]
-```
-
-Using this JSON file, you can connect with:
+nvme-cli 3.0 removed `--dump-config`/`--output-format json` from `nvme connect`
+(nvme-cli 2.x used them here to print the resulting connection as a
+`config.json` you could feed back in); there is no direct replacement. To make
+this connection persist across reboots, build the equivalent entry directly in
+the INI `nvme-fabrics.conf` with `nvme config create`, using the same options:
 
 ```bash
-nvme connect --config config.json
+nvme config create --transport tcp --traddr 192.168.154.148 --trsvcid 4420 \
+             --hostnqn nqn.2014-08.org.nvmexpress:uuid:befdec4c-2234-11b2-a85c-ca77c773af36 \
+             --hostid befdec4c-2234-11b2-a85c-ca77c773af36 \
+             --nqn nqn.io-1 --tls
 ```
+
+Running the same command again is a no-op. `nvme connect-all` (or plain `nvme
+connect`, which reads the same file by default) will then pick up the saved
+entry. See
+[How to add a new INI configuration parameter](How-to-add-a-new-INI-configuration-parameter)
+and
+[`CONFIG.md`](https://github.com/linux-nvme/nvme-cli/blob/master/libnvme/design/CONFIG.md)
+for the format, and `nvme config show`/`nvme config validate` for inspecting the
+result.
 
 ## Setting Up the Target
 
@@ -254,10 +260,12 @@ reconnect; otherwise the reconnect might fail.
 # NVMe authentication with secure concatenation
 
 It is also possible to start a TLS connection with the credentials generated by
-the NVMe DH-HMAC-CHAP authentication protocol (the so-called "Secure
-Concatenation"). After DH-HMAC-CHAP authentication has been performed on the
-admin queue a key is generated from the key material of the authentication, the
-admin queue is reset, and a TLS connection is started with the generated key.
+the NVMe KX-HMAC-CHAP (formerly DH-HMAC-CHAP; see
+[How to set up inband authentication](How-to-set-up-inband-authentication))
+authentication protocol (the so-called "Secure Concatenation"). After
+KX-HMAC-CHAP authentication has been performed on the admin queue a key is
+generated from the key material of the authentication, the admin queue is reset,
+and a TLS connection is started with the generated key.
 
 ## Target considerations for secure concatenation
 
@@ -297,9 +305,9 @@ cat /proc/keys | grep -i nvme
 
 - If several keys are available in the keystore that match up to the `<PSK
   digest>`, the first match will be used. If this is the wrong key, it can be
-  revoked by
+  revoked by (nvme-cli 2.x: `nvme tls --revoke <identity>`)
 ```bash
-nvme tls --revoke <identity>
+nvme keys revoke --identity=<identity>
 ```
 
 - It's possible to provide a TLS key directly via the `nvme connect --tls
