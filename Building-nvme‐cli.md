@@ -10,7 +10,7 @@ It's possible to build nvme-cli without using meson (Python based). [muon](https
 $ build.sh -m muon
 ```
 
-For some older distributions additional packages need to be installed, see sections below
+For some older distributions, additional packages need to be installed; see the sections below.
 
 ## Fedora
 ```shell
@@ -40,7 +40,7 @@ $ sudo apt install cmake swig libjson-c-dev libssl-dev libkeyutils-dev pkg-confi
 # zypper install  git meson gcc libjson-c-devel keyutils-devel openssl-devel
 ```
 
-For EOL distributions below are not supported for the muon minimal build
+The following EOL distributions are not supported for the muon minimal build:
 
 ## CentOS 8 (EOL so unsupported)
 ```shell 

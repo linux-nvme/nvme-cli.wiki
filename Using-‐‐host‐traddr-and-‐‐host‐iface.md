@@ -12,7 +12,7 @@ Their meaning and necessity depend on the transport. The sections below cover TC
 
 ## TCP
 
-### Default behaviour (neither --host-traddr or --host-iface specified)
+### Default behaviour (neither --host-traddr nor --host-iface specified)
 
 The kernel's routing table selects both the outgoing interface and the source address based on the destination address (`--traddr`). This is the normal case for most setups.
 
