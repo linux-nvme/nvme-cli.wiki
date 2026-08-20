@@ -12,6 +12,7 @@ nvme-cli project.
 * [How to set up inband authentication](How-to-set-up-inband-authentication)
 * [How to set up TLS for NVMe-TCP](How-to-set-up-TLS-for-NVMe‐TCP)
 * [How to set up NVMe-oF autoconnect](How-to-set-up-NVMe-oF-autoconnect)
+* [NVMe-oF Multipath and ANA](NVMe-oF-Multipath-and-ANA)
 
 ## Security & Encryption
 * [The `nvme keys` Plugin](nvme-keys-Plugin)
