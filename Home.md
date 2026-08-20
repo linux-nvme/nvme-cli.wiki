@@ -18,6 +18,7 @@ nvme-cli project.
 * [NVMe Prometheus Exporter](NVMe-Prometheus-Exporter)
 
 ## Reference
+* [Migrating from nvme-cli 2.x to 3.0](Migrating-from-nvme‐cli-2.x-to-3.0)
 * [OCP documentation](OCP-documentation)
 * [Troubleshooting](Troubleshooting)
 
