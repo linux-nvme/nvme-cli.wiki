@@ -16,6 +16,7 @@ nvme-cli project.
 
 ## Security & Encryption
 * [The `nvme keys` Plugin](nvme-keys-Plugin)
+* [How to securely erase an NVMe device](How-to-securely-erase-an-NVMe-device)
 * [How to enable TCG Opal support with nvme‐cli and cryptsetup](How-to-enable-TCG-Opal-support-with-nvme‐cli-and-cryptsetup)
 
 ## Monitoring
