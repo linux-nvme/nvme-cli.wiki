@@ -33,6 +33,50 @@ If this still doesn't fix your problem, it needs to be addressed in the kernel. 
 
 The workaround is to use `nvme id-ctrl`, reset the PCI device or reboot the machine.
 
+## `nvme ns create` (and other `nvme ns` commands) print nothing on success
+
+This is a behavior change in nvme-cli 3.0, not a bug: `nvme ns create`,
+`nvme ns delete`, `nvme ns attach`, and `nvme ns detach` — and their
+deprecated top-level aliases `create-ns`, `delete-ns`, `attach-ns`,
+`detach-ns` — no longer print a confirmation message by default.
+
+nvme-cli 1.x/2.x printed, e.g.:
+
+```
+$ nvme create-ns /dev/nvme0 -s 223741251 -c 223741251 -f 0
+create-ns: Success, created nsid:6
+```
+
+nvme-cli 3.0 completes the same command silently:
+
+```
+$ nvme ns create /dev/nvme0 -s 223741251 -c 223741251 -f 0
+$
+```
+
+The namespace **is** still created — only the success message moved.
+Check `$?` for the exit code, or run `nvme ns list /dev/nvme0` (or
+`nvme id ctrl`) to see the assigned nsid.
+
+### Getting the confirmation message back
+
+Add `-v`/`--verbose`:
+
+```
+$ nvme ns create /dev/nvme0 -s 223741251 -c 223741251 -f 0 -v
+create-ns: success
+nsid: 6
+```
+
+### Why
+
+These four namespace-management commands report success only via their
+exit code by default now. The human-readable confirmation (and the
+`nsid` it reports) is gated behind `--verbose` on the assumption that a
+scripted/automated caller already checks the exit code and can look up
+the nsid via `ns-list`, while an interactive caller can opt into the
+message with `-v`.
+
 ## Ensuring correct shutdown ordering for NVMe/TCP mounted filesystems
 
 When using NVMe/TCP, it is common to have filesystems mounted from remote NVMe namespaces.
