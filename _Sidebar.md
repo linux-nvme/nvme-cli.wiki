@@ -9,6 +9,7 @@
 * [Using `--host-traddr` and `--host-iface`](Using-‐‐host‐traddr-and-‐‐host‐iface)
 * [How to set up inband authentication](How-to-set-up-inband-authentication)
 * [How to set up TLS for NVMe-TCP](How-to-set-up-TLS-for-NVMe‐TCP)
+* [How to set up NVMe-oF autoconnect](How-to-set-up-NVMe-oF-autoconnect)
 
 **Security & Encryption**
 * [The `nvme keys` Plugin](nvme-keys-Plugin)
