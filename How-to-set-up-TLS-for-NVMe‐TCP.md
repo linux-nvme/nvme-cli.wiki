@@ -1,42 +1,38 @@
 # How to Set Up TLS for NVMe-TCP
 
-Enabling TLS for the NVMe-TCP transport requires a few configuration
-steps for both the kernel and userland.
+Enabling TLS for the NVMe-TCP transport requires a few configuration steps for
+both the kernel and userland.
 
 ## Kernel Configuration
 
-To support TCP authentication and TLS encryption, enable the following
-kernel options:
+To support TCP authentication and TLS encryption, enable the following kernel
+options:
 
-- For DHCHAP authentication:
-  `CONFIG_NVME_HOST_AUTH`
+- For DHCHAP authentication: `CONFIG_NVME_HOST_AUTH`
 
-- For TLS transport encryption:
-  `CONFIG_NVME_TCP_TLS`
+- For TLS transport encryption: `CONFIG_NVME_TCP_TLS`
 
-These configuration options depend on other config options, but they
-will be auto-selected. Of course, `CONFIG_TLS` also has to be selected,
-but for most configurations this happens automatically, too.
+These configuration options depend on other config options, but they will be
+auto-selected. Of course, `CONFIG_TLS` also has to be selected, but for most
+configurations this happens automatically, too.
 
 ## Userland
 
-For the userland configuration two components need to be configured.
-First, the tlshd TLS handshake daemon needs to be running and TLS keys
-need to be loaded into the kernel keystore.
+For the userland configuration two components need to be configured. First, the
+tlshd TLS handshake daemon needs to be running and TLS keys need to be loaded
+into the kernel keystore.
 
 ### Setting Up `tlshd`
 
-For TLS protocol support, which handles authentication and encryption,
-the kernel handles data encryption only, so userland support is required
-for the TLS handshake. The `tlshd` daemon implements the handshake
-process.
+For TLS protocol support, which handles authentication and encryption, the
+kernel handles data encryption only, so userland support is required for the TLS
+handshake. The `tlshd` daemon implements the handshake process.
 
 #### Requirements
 
-Ensure `tlshd` includes the commit `311d9438b984` ("tlshd: always link
-.nvme default keyring into the session") - likely in `ktls-utils` version
-0.12. Alternatively, you can set the keyring manually in
-`/etc/tlshd.conf`:
+Ensure `tlshd` includes the commit `311d9438b984` ("tlshd: always link .nvme
+default keyring into the session") - likely in `ktls-utils` version 0.12.
+Alternatively, you can set the keyring manually in `/etc/tlshd.conf`:
 
 ```ini
 [authenticate]
@@ -45,8 +41,8 @@ keyrings = .nvme
 
 #### Enable/start tlshd
 
-No additional configuration is necessary for `tlshd`; simply start it as
-a daemon:
+No additional configuration is necessary for `tlshd`; simply start it as a
+daemon:
 
 ```bash
 systemctl enable --now tlshd
@@ -54,19 +50,17 @@ systemctl enable --now tlshd
 
 ### Loading Keys on Boot or Module Load
 
-When the kernel is establishing a TCP connection with TLS, the NVMe
-subsystem loads keys from the kernel keystore. This means these keys
-must be available in the keystore before establishing a connection.
+When the kernel is establishing a TCP connection with TLS, the NVMe subsystem
+loads keys from the kernel keystore. This means these keys must be available in
+the keystore before establishing a connection.
 
-nvme-cli provides command line interfaces to create, import and export
-keys into the kernel keystore, though it's not the only way to
-import/export keys. If there is another system component managing the
-keys, the following steps for creating and making the keys persistent
-over boot cycles are not necessary.
+nvme-cli provides command line interfaces to create, import and export keys into
+the kernel keystore, though it's not the only way to import/export keys. If
+there is another system component managing the keys, the following steps for
+creating and making the keys persistent over boot cycles are not necessary.
 
-To stress this point, the nvme-cli is explicitly trying to avoid handling
-the keys, the only requirement is that the keys are present in the
-keystore.
+To stress this point, the nvme-cli is explicitly trying to avoid handling the
+keys, the only requirement is that the keys are present in the keystore.
 
 #### Creating a New Key
 
@@ -76,8 +70,8 @@ nvme gen-tls-key \
   --subsysnqn nqn.io-1 --hmac 1 --identity 1 --insert --keyfile /etc/nvme/tls-keys
 ```
 
-This command creates a new host key, inserts it into the kernel keyring,
-and appends the derived TLS PSK to the keyfile (`/etc/nvme/tls-keys`).
+This command creates a new host key, inserts it into the kernel keyring, and
+appends the derived TLS PSK to the keyfile (`/etc/nvme/tls-keys`).
 
 ### Inserting an Existing Key
 
@@ -89,15 +83,15 @@ nvme check-tls-key \
   --insert --keyfile /etc/nvme/tls-keys
 ```
 
-This command inserts the configured key (`--keydata`) into the kernel
-keyring and appends the derived TLS PSK to the keyfile.
+This command inserts the configured key (`--keydata`) into the kernel keyring
+and appends the derived TLS PSK to the keyfile.
 
 ### Loading Keys on Boot or Module Load
 
-The kernel keyring does not persist keys, so userland must import keys
-into the keyring upon each boot or module load (for NVMe-TCP). The
-nvme-tcp module provides the `psk` type keystore, so it is only possible
-to load keys into the keystore when the nvme-tcp module is available:
+The kernel keyring does not persist keys, so userland must import keys into the
+keyring upon each boot or module load (for NVMe-TCP). The nvme-tcp module
+provides the `psk` type keystore, so it is only possible to load keys into the
+keystore when the nvme-tcp module is available:
 
 ```bash
 nvme tls --import --keyfile /etc/nvme/tls-keys
@@ -119,8 +113,8 @@ environments, as it may expose keys.
 
 ### Establishing a Connection
 
-Once the keys are in the keystore, add the `--tls` option to establish a
-secure connection:
+Once the keys are in the keystore, add the `--tls` option to establish a secure
+connection:
 
 ```bash
 nvme connect --transport tcp --traddr 192.168.154.148 --trsvcid 4420 \
@@ -129,8 +123,9 @@ nvme connect --transport tcp --traddr 192.168.154.148 --trsvcid 4420 \
              --nqn nqn.io-1 --tls --dump-config --output-format json
 ```
 
-Of course, if you don't need a JSON configuration you can omit the `--dump-config` and `--output-format json` options.
-The resulting JSON output can be saved to simplify future connections:
+Of course, if you don't need a JSON configuration you can omit the
+`--dump-config` and `--output-format json` options. The resulting JSON output
+can be saved to simplify future connections:
 
 ```json
 [
@@ -163,8 +158,8 @@ nvme connect --config config.json
 
 ## Setting Up the Target
 
-The same steps for creating keys and importing/exporting keys to/from the
-kernel are necessary for the target as they are for the host (see above).
+The same steps for creating keys and importing/exporting keys to/from the kernel
+are necessary for the target as they are for the host (see above).
 
 For the above example, you can use the `nvmetcli` config:
 
@@ -241,26 +236,42 @@ For the above example, you can use the `nvmetcli` config:
   ]
 }
 ```
-Do note the `treq` setting: If the `tsas` setting is `none`, the only possible value is `not specified`. If `tsas` is set to `tls1.3`, the default will be set to `not required`, indicating that both TLS and non-TLS connections are allowed. To force TLS-only connections set the `treq` to `required`. Be aware that then also discovery connections are required to be TLS-encrypted.
+Do note the `treq` setting: If the `tsas` setting is `none`, the only possible
+value is `not specified`. If `tsas` is set to `tls1.3`, the default will be set
+to `not required`, indicating that both TLS and non-TLS connections are allowed.
+To force TLS-only connections set the `treq` to `required`. Be aware that then
+also discovery connections are required to be TLS-encrypted.
 
 ## Key rotation
 
-It is possible to refresh / rotate the key on an existing connection by storing the new key in the key store, and writing the resulting
-key serial number into the `/sys/class/nvme/nvmeX/tls_key` sysfs attribute. This will cause the connection to be reset and a new TLS
-connection will be started with the new key. Do ensure that the key is present on the target before attempting to reconnect; otherwise the reconnect might fail.
+It is possible to refresh / rotate the key on an existing connection by storing
+the new key in the key store, and writing the resulting key serial number into
+the `/sys/class/nvme/nvmeX/tls_key` sysfs attribute. This will cause the
+connection to be reset and a new TLS connection will be started with the new
+key. Do ensure that the key is present on the target before attempting to
+reconnect; otherwise the reconnect might fail.
 
 # NVMe authentication with secure concatenation
 
-It is also possible to start a TLS connection with the credentials generated by the NVMe DH-HMAC-CHAP authentication protocol (the so-called "Secure Concatenation"). After DH-HMAC-CHAP authentication has been performed on the admin queue a key is generated from the key material of the authentication, the admin queue is reset, and a TLS connection is started with the generated key.
+It is also possible to start a TLS connection with the credentials generated by
+the NVMe DH-HMAC-CHAP authentication protocol (the so-called "Secure
+Concatenation"). After DH-HMAC-CHAP authentication has been performed on the
+admin queue a key is generated from the key material of the authentication, the
+admin queue is reset, and a TLS connection is started with the generated key.
 
 ## Target considerations for secure concatenation
 
-The target does not require additional configuration for secure concatenation beyond the 'normal' authentication and the TLS settings mentioned above. The only requirement is that `treq` must be set to `not required` as the authentication needs to run on an unencrypted
-TLS connection initially.
+The target does not require additional configuration for secure concatenation
+beyond the 'normal' authentication and the TLS settings mentioned above. The
+only requirement is that `treq` must be set to `not required` as the
+authentication needs to run on an unencrypted TLS connection initially.
  
 ## Host considerations for secure concatenation
 
-The `--concat` argument needs to be added to the `nvme connect` call in addition to the authentication parameters. Be aware that a connection reset will trigger a new authentication, and a new TLS key will be generated. Hence a separate key rotation is not required here.
+The `--concat` argument needs to be added to the `nvme connect` call in addition
+to the authentication parameters. Be aware that a connection reset will trigger
+a new authentication, and a new TLS key will be generated. Hence a separate key
+rotation is not required here.
 
 ## Debugging tips
 
@@ -276,29 +287,32 @@ cat /proc/keys | grep -i nvme
 ```
 
 - The key's description is the key identifier and is defined in the TCP
-transport specification (see the 'TLS PSK and PSK Identity Derivation'
-section). The format is `NVMe<version>R<hmac> <hostnqn> <subsysnqn> <PSK digest>`
+  transport specification (see the 'TLS PSK and PSK Identity Derivation'
+  section). The format is `NVMe<version>R<hmac> <hostnqn> <subsysnqn> <PSK
+  digest>`
 
-- The exported keys in the /etc/nvme/tls-keys file are one per line and
-the lines are formatted as `<identity> <PSK in interchange format>`. The
-`<PSK>` is the derived TLS PSK and neither the retained nor the configured PSK.
+- The exported keys in the /etc/nvme/tls-keys file are one per line and the
+  lines are formatted as `<identity> <PSK in interchange format>`. The `<PSK>`
+  is the derived TLS PSK and neither the retained nor the configured PSK.
 
-- If several keys are available in the keystore that match up to the `<PSK digest>`,
-the first match will be used. If this is the wrong key, it can be revoked by
+- If several keys are available in the keystore that match up to the `<PSK
+  digest>`, the first match will be used. If this is the wrong key, it can be
+  revoked by
 ```bash
 nvme tls --revoke <identity>
 ```
 
 - It's possible to provide a TLS key directly via the `nvme connect --tls
---tls-key` command. If only the key is provided, nvme-cli assumes it is a
-configured PSK and thus does all the key transformation and creates the
-identity automatically. If the `--tls-key-identity` is also present,
-nvme-cli assumes it is a derived TLS PSK and does not attempt
-transformation on it and inserts the key directly into the keystore.
+  --tls-key` command. If only the key is provided, nvme-cli assumes it is a
+  configured PSK and thus does all the key transformation and creates the
+  identity automatically. If the `--tls-key-identity` is also present, nvme-cli
+  assumes it is a derived TLS PSK and does not attempt transformation on it and
+  inserts the key directly into the keystore.
 
-- When the `nvme connect --tls-key` command is used, the `-vv` options
-will show the connect arguments passed to the kernel, including the key
-id numbers. These are in hex format and match with the output from
-`/proc/keys`.
+- When the `nvme connect --tls-key` command is used, the `-vv` options will show
+  the connect arguments passed to the kernel, including the key id numbers.
+  These are in hex format and match with the output from `/proc/keys`.
 
-- When using the `--tls-key` option, it is not possible to refresh the key. So it is recommended to use this option for debugging only, and not use it in production.
+- When using the `--tls-key` option, it is not possible to refresh the key. So
+  it is recommended to use this option for debugging only, and not use it in
+  production.

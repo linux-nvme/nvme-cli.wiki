@@ -1,14 +1,20 @@
 ## nvme show-regs /dev/nvme0 returns: nvme0 failed to map
 
-It's more of a "feature" than an issue. The kernel will not allow user space to map a device's IO memory when that config option is set and the tooling can't get around that limitation.
+It's more of a "feature" than an issue. The kernel will not allow user space to
+map a device's IO memory when that config option is set and the tooling can't
+get around that limitation.
 
-When the Linux kernel is configured with CONFIG_IO_STRICT_DEVMEM, the kernel prevents user space from mapping IO memory. Either compile a kernel without this option enabled or set the kernel command line option `iomem=relaxed`.
+When the Linux kernel is configured with CONFIG_IO_STRICT_DEVMEM, the kernel
+prevents user space from mapping IO memory. Either compile a kernel without this
+option enabled or set the kernel command line option `iomem=relaxed`.
 
-Also, when secure boot is enabled, the `lockdown` is activated, which prevents mapping PCI BARs to user space.
+Also, when secure boot is enabled, the `lockdown` is activated, which prevents
+mapping PCI BARs to user space.
 
 ## `nvme list` shows wrong disk/block size
 
-nvme-cli v2 relies on the kernel reporting the correct disk/block size via the sysfs interface. 
+nvme-cli v2 relies on the kernel reporting the correct disk/block size via the
+sysfs interface.
 
 Also ensure libnvme has:
 
@@ -19,26 +25,32 @@ and Linux kernel has (v6.8):
 
 - https://github.com/torvalds/linux/commit/a1a825ab6a60380240ca136596732fdb80bad87a
 
-`nvme id-ns` shows the correct disk/block size because it will issue a command to read the current value.
+`nvme id-ns` shows the correct disk/block size because it will issue a command
+to read the current value.
 
 ## `nvme list` shows old firmware version after firmware update
 
-nvme-cli reads the firmware version from sysfs. Older kernels don't update the firmware entry in sysfs after a firmware upgrade. After 
-a reboot, the correct version will be shown. Alternatively you can use `nvme id-ctrl` to check the firmware version.
+nvme-cli reads the firmware version from sysfs. Older kernels don't update the
+firmware entry in sysfs after a firmware upgrade. After a reboot, the correct
+version will be shown. Alternatively you can use `nvme id-ctrl` to check the
+firmware version.
 
 Linux kernel fix (v6.2)
 - https://github.com/torvalds/linux/commit/a8eb6c1ba48bddea82e8d74cbe6e119f006be97d
 
-If this still doesn't fix your problem, it needs to be addressed in the kernel. `nvme list` is a non-privileged operation and thus can't issue any NVMe Commands via the passthru interface. This is on purpose. 
+If this still doesn't fix your problem, it needs to be addressed in the kernel.
+`nvme list` is a non-privileged operation and thus can't issue any NVMe Commands
+via the passthru interface. This is on purpose.
 
-The workaround is to use `nvme id-ctrl`, reset the PCI device or reboot the machine.
+The workaround is to use `nvme id-ctrl`, reset the PCI device or reboot the
+machine.
 
 ## `nvme ns create` (and other `nvme ns` commands) print nothing on success
 
-This is a behavior change in nvme-cli 3.0, not a bug: `nvme ns create`,
-`nvme ns delete`, `nvme ns attach`, and `nvme ns detach` — and their
-deprecated top-level aliases `create-ns`, `delete-ns`, `attach-ns`,
-`detach-ns` — no longer print a confirmation message by default.
+This is a behavior change in nvme-cli 3.0, not a bug: `nvme ns create`, `nvme ns
+delete`, `nvme ns attach`, and `nvme ns detach` — and their deprecated top-level
+aliases `create-ns`, `delete-ns`, `attach-ns`, `detach-ns` — no longer print a
+confirmation message by default.
 
 nvme-cli 1.x/2.x printed, e.g.:
 
@@ -54,9 +66,9 @@ $ nvme ns create /dev/nvme0 -s 223741251 -c 223741251 -f 0
 $
 ```
 
-The namespace **is** still created — only the success message moved.
-Check `$?` for the exit code, or run `nvme ns list /dev/nvme0` (or
-`nvme id ctrl`) to see the assigned nsid.
+The namespace **is** still created — only the success message moved. Check `$?`
+for the exit code, or run `nvme ns list /dev/nvme0` (or `nvme id ctrl`) to see
+the assigned nsid.
 
 ### Getting the confirmation message back
 
@@ -70,16 +82,16 @@ nsid: 6
 
 ### Why
 
-These four namespace-management commands report success only via their
-exit code by default now. The human-readable confirmation (and the
-`nsid` it reports) is gated behind `--verbose` on the assumption that a
-scripted/automated caller already checks the exit code and can look up
-the nsid via `ns-list`, while an interactive caller can opt into the
-message with `-v`.
+These four namespace-management commands report success only via their exit code
+by default now. The human-readable confirmation (and the `nsid` it reports) is
+gated behind `--verbose` on the assumption that a scripted/automated caller
+already checks the exit code and can look up the nsid via `ns-list`, while an
+interactive caller can opt into the message with `-v`.
 
 ## Ensuring correct shutdown ordering for NVMe/TCP mounted filesystems
 
-When using NVMe/TCP, it is common to have filesystems mounted from remote NVMe namespaces.
+When using NVMe/TCP, it is common to have filesystems mounted from remote NVMe
+namespaces.
 
 During shutdown, the correct ordering is:
 
@@ -87,9 +99,12 @@ During shutdown, the correct ordering is:
 2. Run `nvme disconnect-all`
 3. Shut down networking
 
-If `nvme disconnect-all` runs too early, mounted filesystems may hang or shutdown may fail because the remote block devices disappear before unmounting completes.
+If `nvme disconnect-all` runs too early, mounted filesystems may hang or
+shutdown may fail because the remote block devices disappear before unmounting
+completes.
 
-The recommended solution is to create a dedicated systemd service and use a systemd drop-in override instead of modifying vendor unit files directly.
+The recommended solution is to create a dedicated systemd service and use a
+systemd drop-in override instead of modifying vendor unit files directly.
 
 Create a new service:
 
@@ -125,7 +140,8 @@ This ensures that:
 
 Do **not** place local modifications into `/usr/lib/systemd/system/`.
 
-If later versions of `nvme-cli` ship a vendor-provided unit, local customizations should instead be placed under:
+If later versions of `nvme-cli` ship a vendor-provided unit, local
+customizations should instead be placed under:
 
 ```text
 /etc/systemd/system/<unit>.d/

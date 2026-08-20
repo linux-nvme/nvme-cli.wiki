@@ -1,12 +1,18 @@
 # Using `--host-traddr` and `--host-iface` when connecting to an NVMe-oF target
 
-When connecting to an NVMe-oF target, three parameters are relevant to address and interface selection:
+When connecting to an NVMe-oF target, three parameters are relevant to address
+and interface selection:
 
-- `--traddr` (`-a`): specifies the **target transport address** — the destination address of the controller to connect to
-- `--host-traddr` (`-w`): specifies the **host transport address** — the local address to originate the connection from
-- `--host-iface` (`-f`): specifies the **host network interface** by name — forces the connection to a specific interface regardless of what the routing table would choose
+- `--traddr` (`-a`): specifies the **target transport address** — the
+  destination address of the controller to connect to
+- `--host-traddr` (`-w`): specifies the **host transport address** — the local
+  address to originate the connection from
+- `--host-iface` (`-f`): specifies the **host network interface** by name —
+  forces the connection to a specific interface regardless of what the routing
+  table would choose
 
-Their meaning and necessity depend on the transport. The sections below cover TCP, RDMA, and Fibre Channel.
+Their meaning and necessity depend on the transport. The sections below cover
+TCP, RDMA, and Fibre Channel.
 
 ---
 
@@ -14,11 +20,15 @@ Their meaning and necessity depend on the transport. The sections below cover TC
 
 ### Default behaviour (neither --host-traddr nor --host-iface specified)
 
-The kernel's routing table selects both the outgoing interface and the source address based on the destination address (`--traddr`). This is the normal case for most setups.
+The kernel's routing table selects both the outgoing interface and the source
+address based on the destination address (`--traddr`). This is the normal case
+for most setups.
 
 ### `--host-iface`
 
-Sets `SO_BINDTODEVICE` on the socket before connecting. This forces the connection to use a specific network interface, **bypassing the routing table's interface selection entirely**.
+Sets `SO_BINDTODEVICE` on the socket before connecting. This forces the
+connection to use a specific network interface, **bypassing the routing table's
+interface selection entirely**.
 
 Use this when:
 - Multiple interfaces can reach the target and you want to pin to a specific one
@@ -29,25 +39,40 @@ Use this when:
 nvme connect -t tcp -a 192.168.1.10 -s 4420 --host-iface=eth1 -n <nqn>
 ```
 
-**`--host-iface` does not set the source address.** Unless `--host-traddr` is also specified, the kernel assigns the source address automatically from the bound interface.
+**`--host-iface` does not set the source address.** Unless `--host-traddr` is
+also specified, the kernel assigns the source address automatically from the
+bound interface.
 
 ### `--host-traddr`
 
-Calls `bind()` on the socket before connecting, pinning the **source IP address** of the connection.
+Calls `bind()` on the socket before connecting, pinning the **source IP
+address** of the connection.
 
-A network interface can be assigned more than one IP address. There is typically one primary address, which is what the kernel uses as the source address for outgoing connections by default. Additional secondary addresses can also be assigned to the same interface. To originate a connection from one of those secondary addresses rather than the primary, `--host-traddr` must be specified explicitly.
+A network interface can be assigned more than one IP address. There is typically
+one primary address, which is what the kernel uses as the source address for
+outgoing connections by default. Additional secondary addresses can also be
+assigned to the same interface. To originate a connection from one of those
+secondary addresses rather than the primary, `--host-traddr` must be specified
+explicitly.
 
 Reasons to use a secondary address as the source:
-- **Target-side access control**: the target controller may be configured with an allow-list of initiator source addresses; if only a secondary address is on that list, `--host-traddr` is required
-- **Policy-based routing**: some networks route traffic differently depending on the source address, allowing finer-grained path control
-- **High availability**: floating/virtual IP addresses can be secondary addresses that move between hosts; originating from such an address ensures the target always sees the same initiator IP regardless of which physical host is active
+- **Target-side access control**: the target controller may be configured with
+  an allow-list of initiator source addresses; if only a secondary address is on
+  that list, `--host-traddr` is required
+- **Policy-based routing**: some networks route traffic differently depending on
+  the source address, allowing finer-grained path control
+- **High availability**: floating/virtual IP addresses can be secondary
+  addresses that move between hosts; originating from such an address ensures
+  the target always sees the same initiator IP regardless of which physical host
+  is active
 
 ```bash
 # Originate from a specific local address
 nvme connect -t tcp -a 192.168.1.10 -s 4420 --host-traddr=192.168.1.100 -n <nqn>
 ```
 
-**`--host-traddr` does not affect interface selection for TCP.** The interface is still chosen by the routing table (or by `--host-iface` if also specified).
+**`--host-traddr` does not affect interface selection for TCP.** The interface
+is still chosen by the routing table (or by `--host-iface` if also specified).
 
 ### Combining both
 
@@ -61,21 +86,27 @@ nvme connect -t tcp -a 192.168.1.10 -s 4420 \
 
 ### IPv4 vs IPv6: interface selection
 
-For **IPv4**, `--host-iface` is the only way to force a specific interface. There is no address-level mechanism to encode interface information in an IPv4 address.
+For **IPv4**, `--host-iface` is the only way to force a specific interface.
+There is no address-level mechanism to encode interface information in an IPv4
+address.
 
-For **IPv6**, there are two ways to specify the interface for link-local addresses:
+For **IPv6**, there are two ways to specify the interface for link-local
+addresses:
 
 1. `--host-iface` (recommended):
 ```bash
 nvme connect -t tcp -a fe80::abcd:1234 -s 4420 --host-iface=eth0 -n <nqn>
 ```
 
-2. A scoped address in `--traddr` using the `address%interface` notation defined by [RFC 4007](https://datatracker.ietf.org/doc/html/rfc4007):
+2. A scoped address in `--traddr` using the `address%interface` notation defined
+   by [RFC 4007](https://datatracker.ietf.org/doc/html/rfc4007):
 ```bash
 nvme connect -t tcp -a fe80::abcd:1234%eth0 -s 4420 -n <nqn>
 ```
 
-Scoped addresses are **not recommended** due to limited testing across the full kernel and userspace stack. `--host-iface` is better validated and works for both IPv4 and IPv6, making it the more portable choice.
+Scoped addresses are **not recommended** due to limited testing across the full
+kernel and userspace stack. `--host-iface` is better validated and works for
+both IPv4 and IPv6, making it the more portable choice.
 
 ---
 
@@ -83,15 +114,22 @@ Scoped addresses are **not recommended** due to limited testing across the full 
 
 ### Default behaviour (neither option specified)
 
-The RDMA Connection Manager (CM) resolves the destination address (`--traddr`) using the kernel routing table and automatically selects the RDMA device and source address. This works for most single-HCA setups.
+The RDMA Connection Manager (CM) resolves the destination address (`--traddr`)
+using the kernel routing table and automatically selects the RDMA device and
+source address. This works for most single-HCA setups.
 
 ### `--host-iface`
 
-**Not supported for RDMA.** Specifying `--host-iface` with `-t rdma` is rejected.
+**Not supported for RDMA.** Specifying `--host-iface` with `-t rdma` is
+rejected.
 
 ### `--host-traddr`
 
-Optional for RDMA. When specified, it is passed as the source address to `rdma_resolve_addr()`. The RDMA CM uses this address both to set the source address of the connection **and** to identify which RDMA device to use — in the RDMA model, interface/device selection is address-based, not interface-name-based.
+Optional for RDMA. When specified, it is passed as the source address to
+`rdma_resolve_addr()`. The RDMA CM uses this address both to set the source
+address of the connection **and** to identify which RDMA device to use — in the
+RDMA model, interface/device selection is address-based, not
+interface-name-based.
 
 Use this when:
 - Multiple RDMA HCAs are present and you need to control which one is used
@@ -102,7 +140,8 @@ Use this when:
 nvme connect -t rdma -a 192.168.2.10 -s 4420 --host-traddr=192.168.2.100 -n <nqn>
 ```
 
-> **Note:** Unlike TCP, there is no separation between source address and interface selection for RDMA — `--host-traddr` controls both simultaneously.
+> **Note:** Unlike TCP, there is no separation between source address and
+> interface selection for RDMA — `--host-traddr` controls both simultaneously.
 
 ---
 
@@ -110,9 +149,13 @@ nvme connect -t rdma -a 192.168.2.10 -s 4420 --host-traddr=192.168.2.100 -n <nqn
 
 ### `--host-traddr` — **mandatory**
 
-For Fibre Channel, `--host-traddr` is **required**. It specifies the local FC port (Node Name and Port Name) that the connection should originate from. The kernel driver uses it to look up the matching local FC port from the registered port list.
+For Fibre Channel, `--host-traddr` is **required**. It specifies the local FC
+port (Node Name and Port Name) that the connection should originate from. The
+kernel driver uses it to look up the matching local FC port from the registered
+port list.
 
-Both `--traddr` (remote target port) and `--host-traddr` (local host port) use the FC address format `nn-<WWNN>:pn-<WWPN>`:
+Both `--traddr` (remote target port) and `--host-traddr` (local host port) use
+the FC address format `nn-<WWNN>:pn-<WWPN>`:
 
 ```bash
 nvme connect -t fc \

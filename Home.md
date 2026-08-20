@@ -1,4 +1,5 @@
-This wiki collects additional documentation, tips and tricks, etc. around the nvme-cli project.
+This wiki collects additional documentation, tips and tricks, etc. around the
+nvme-cli project.
 
 ## Getting Started
 * [Building nvme‐cli](Building-nvme‐cli)
