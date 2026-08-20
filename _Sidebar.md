@@ -11,6 +11,7 @@
 * [How to set up TLS for NVMe-TCP](How-to-set-up-TLS-for-NVMe‐TCP)
 
 **Security & Encryption**
+* [The `nvme keys` Plugin](nvme-keys-Plugin)
 * [TCG Opal with nvme‐cli and cryptsetup](How-to-enable-TCG-Opal-support-with-nvme‐cli-and-cryptsetup)
 
 **Monitoring**
