@@ -88,6 +88,32 @@ gated behind `--verbose` on the assumption that a scripted/automated caller
 already checks the exit code and can look up the nsid via `ns-list`, while an
 interactive caller can opt into the message with `-v`.
 
+## `nvme config --scan --update` fails with "Invalid sub-command"
+
+This command is gone in nvme-cli 3.0. `nvme config` is now a group of
+subcommands (`create`, `show`, `validate`, `convert`, `status`), not a single
+command with flags. There is no direct replacement for `--scan --update`; the
+whole model changed. See
+[How to configure NVMe-oF connections](How-to-configure-NVMe-oF-connections) for
+the new `nvme config create` workflow, and
+[Migrating from nvme-cli 2.x to 3.0](Migrating-from-nvme‐cli-2.x-to-3.0) for the
+full list of command changes.
+
+## `nvme connect`: unrecognized option `--dump-config`
+
+nvme-cli 3.0 removed `--dump-config` and `--output-format json` from `nvme
+connect`, `nvme discover`, and `nvme connect-all`. There is no direct
+replacement flag. Build the same connection entry with `nvme config create`
+instead, and persist it in `nvme-fabrics.conf`. See
+[How to configure NVMe-oF connections](How-to-configure-NVMe-oF-connections).
+
+## `nvme check-tls-key --insert`: unrecognized option
+
+nvme-cli 3.0 split `check-tls-key` into two commands: `nvme keys check-tls`
+(checks a key, never changes the keyring) and `nvme keys insert-tls` (always
+inserts). The old `--insert` flag has no equivalent under `check-tls`. Use `nvme
+keys insert-tls` instead. See [The `nvme keys` Plugin](nvme-keys-Plugin).
+
 ## Ensuring correct shutdown ordering for NVMe/TCP mounted filesystems
 
 When using NVMe/TCP, it is common to have filesystems mounted from remote NVMe
@@ -106,6 +132,13 @@ completes.
 The recommended solution is to create a dedicated systemd service and use a
 systemd drop-in override instead of modifying vendor unit files directly.
 
+In nvme-cli 3.0, plain `nvme disconnect-all` only disconnects controllers with
+no recorded owner in the ownership registry (see
+[Migrating from nvme-cli 2.x to 3.0](Migrating-from-nvme‐cli-2.x-to-3.0)). A
+controller connected by an orchestrator, or by
+[NVMe-oF autoconnect](How-to-set-up-NVMe-oF-autoconnect), has an owner and is
+left alone. A shutdown script wants everything gone, so add `--force`:
+
 Create a new service:
 
 ```bash
@@ -118,7 +151,7 @@ After=remote-fs.target umount.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/sbin/nvme disconnect-all
+ExecStart=/usr/sbin/nvme disconnect-all --force
 
 [Install]
 WantedBy=shutdown.target
