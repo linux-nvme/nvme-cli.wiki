@@ -9,8 +9,9 @@ of relying on someone re-running `nvme discover` or `nvme connect-all` by
 hand.
 
 This page explains the mechanism (EPCSD, DUPRETINFO, the `--persistent`
-option, and how a change actually reaches a running host) and shows how to
-configure it in nvme-cli 3.0.
+option, and how a change actually reaches a running host), shows how to
+configure it in nvme-cli 3.0, and covers where the separate nvme-stas
+project fits into the same picture.
 
 ## The problem PDC solves
 
@@ -213,9 +214,10 @@ nvme-cli does not have to guess which ports are redundant; the target says so.
 
 Keeping the DC connected is only half of PDC. Something on the host still
 has to notice the AEN and act on it. nvme-cli 3.0 ships two independent
-mechanisms; see
+mechanisms of its own, and a separate project, nvme-stas, provides a third.
+See
 [How to set up NVMe-oF autoconnect](How-to-set-up-NVMe-oF-autoconnect) for
-the full picture of both.
+the full picture of the first two.
 
 **udev/systemd autoconnect (default, enabled unless built without
 `nvmf-autoconnect`).** The kernel surfaces the AEN as a uevent on the
@@ -235,8 +237,79 @@ and re-checks it on a timer, `epcsd-poll-interval-minutes` in
 `nvme-discoverd.conf`, default 15 minutes. A DC with EPCSD=1 is never polled
 this way; it just stays connected and waits for its AEN.
 
-Only run one of the two against the same connections at a time; they are not
-meant to be combined on the same DC.
+**nvme-stas** is the third option. It is a separate project, not part of
+nvme-cli, and is covered on its own below.
+
+Only run one of these three against the same connections at a time. They are
+not meant to be combined on the same DC.
+
+## Where nvme-stas fits
+
+[nvme-stas](https://github.com/linux-nvme/nvme-stas) is a separate project
+from nvme-cli. It exists because nvme-cli/libnvme are stateless: they issue a
+command and exit, which is enough for PDC as described above, but not enough
+for two more NVMe-oF Technical Proposals that need a host to keep running
+state indefinitely:
+
+- **TP8009** (zeroconf discovery): find Discovery Controllers on the network
+  via mDNS as they appear and disappear, with no configuration at all.
+- **TP8010** (Centralized Discovery Controller): register with a CDC, track
+  its AENs, and react to Fabric Zoning changes by connecting and
+  disconnecting subsystems automatically.
+
+nvme-stas provides these through two daemons: **stafd** discovers Discovery
+Controllers and holds their connections open, and **stacd** connects the I/O
+subsystems stafd finds. Both read the same libnvme INI format described
+above, but nvme-stas keeps its own file, `/etc/nvme/nvme-stas.conf`, instead
+of the shared `nvme-fabrics.conf`. That is deliberate: a host can run
+nvme-stas alongside nvme-cli's autoconnect or nvme-discoverd, each managing
+its own connections, because all of them honor the NVMe-oF ownership
+registry and never disconnect a controller they didn't create.
+
+`stafd` is the piece that implements PDC. Its decision algorithm is the same
+one described above for `auto` mode: check the DC's own self entry for
+EPCSD, fall back to the referring entry's EPCSD if this DC was reached
+through a referral, otherwise assume it is unsupported. A DC that turns out
+not to support persistence is "parked" (disconnected, but still tracked).
+`stafd` reconnects it on a timer to check again:
+`epcsd-poll-interval-minutes` under `[Discovery controller connection
+management]` in `stafd.conf`, default 15 minutes. That is the same key name
+and the same default nvme-discoverd uses.
+
+`nvme-stas.conf` takes the same `persistent = no|auto|force` key, in the same
+places, as `nvme-fabrics.conf`:
+
+```ini
+# /etc/nvme/nvme-stas.conf
+
+[Discovery Controller Defaults]
+keep-alive-tmo = 30
+persistent     = auto
+
+[Discovery Controller]
+nqn        = nqn.2014-08.org.example:cdc.main
+persistent = force
+controller = transport=tcp;traddr=192.168.1.11;trsvcid=8009
+```
+
+Two differences from nvme-cli are worth knowing if you move between them:
+
+- **The default differs.** With the key entirely absent, nvme-cli/libnvme
+  treat a DC as `no` (never persist). stafd treats it as `auto` (hold it
+  open wherever EPCSD allows). stafd exists specifically to hold discovery
+  connections open, so defaulting to "never persist" would defeat the
+  daemon.
+- **nvme-discoverd does not yet honor a per-DC override the way stafd
+  does.** nvme-discoverd currently parks any DC with EPCSD=0 unconditionally
+  and has no equivalent of `persistent = force` to keep such a DC connected
+  anyway. `nvme-stas`'s `persistent = force` does that today. If you need to
+  force persistence on a target whose EPCSD reporting you don't trust,
+  nvme-stas currently gives you that where nvme-discoverd does not.
+
+The EPCSD-aware logic landed in both libnvme/nvme-discoverd and nvme-stas in
+the same week around the nvme-cli 3.0 release (late August/early September
+2026), from the same author. The algorithm agrees across all three
+codebases even though they don't share code.
 
 ## Verifying it's working
 
@@ -293,3 +366,5 @@ landed as of the 3.0 release.
 - [How to configure NVMe-oF connections](How-to-configure-NVMe-oF-connections)
 - [How to connect to a target](How-to-connect-to-a-target)
 - [Migrating from nvme-cli 2.x to 3.0](Migrating-from-nvme‐cli-2.x-to-3.0)
+- [nvme-stas](https://github.com/linux-nvme/nvme-stas) and its
+  [CLI comparison document](https://github.com/linux-nvme/nvme-stas/blob/main/NVME-STAS-CLI_COMPARISON.md)
