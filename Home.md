@@ -12,6 +12,7 @@ nvme-cli project.
 * [How to set up inband authentication](How-to-set-up-inband-authentication)
 * [How to set up TLS for NVMe-TCP](How-to-set-up-TLS-for-NVMe‐TCP)
 * [How to set up NVMe-oF autoconnect](How-to-set-up-NVMe-oF-autoconnect)
+* [NVMe-oF Persistent Discovery Controllers (PDC)](NVMe-oF-Persistent-Discovery-Controllers)
 * [NVMe-oF Multipath and ANA](NVMe-oF-Multipath-and-ANA)
 
 ## Security & Encryption

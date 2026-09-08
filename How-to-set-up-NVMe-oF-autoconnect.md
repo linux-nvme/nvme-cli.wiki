@@ -53,6 +53,11 @@ instance runs:
 nvme connect-all --owner=autoconnect --quiet <args from the event>
 ```
 
+This only fires for a Discovery Controller the host kept connected in the
+first place. See
+[NVMe-oF Persistent Discovery Controllers (PDC)](NVMe-oF-Persistent-Discovery-Controllers)
+for how a DC connection is kept open and how it ends up raising this event.
+
 ## Fibre Channel boot
 
 `nvmefc-boot-connections.service` runs once at boot, if
