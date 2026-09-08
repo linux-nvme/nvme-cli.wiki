@@ -63,18 +63,19 @@ To stress this point, the nvme-cli is explicitly trying to avoid handling the
 keys, the only requirement is that the keys are present in the keystore.
 
 > nvme-cli 3.0 moved key management into a `nvme keys` plugin, e.g. `nvme
-> gen-tls-key` is now `nvme keys gen-tls`. The commands below use the 3.0 names;
-> the 2.x names are noted alongside them and still work today as deprecated
-> aliases that print a warning on stderr, but may be removed in a future
-> release. One exception: `nvme check-tls-key --insert` has no equivalent under
-> `nvme keys check-tls` -- use `nvme keys insert-tls` instead (see below).
+> gen-tls-key` is now `nvme keys gen-tls-psk`. The commands below use the 3.0
+> names; the 2.x names are noted alongside them and still work today as
+> deprecated aliases that print a warning on stderr, but may be removed in a
+> future release. One exception: `nvme check-tls-key --insert` has no
+> equivalent under `nvme keys check-tls-psk` -- use `nvme keys insert-tls-psk`
+> instead (see below).
 
 #### Creating a New Key
 
-`nvme gen-tls-key` in nvme-cli 2.x, now `nvme keys gen-tls`:
+`nvme gen-tls-key` in nvme-cli 2.x, now `nvme keys gen-tls-psk`:
 
 ```bash
-nvme keys gen-tls \
+nvme keys gen-tls-psk \
   --hostnqn nqn.2014-08.org.nvmexpress:uuid:befdec4c-2234-11b2-a85c-ca77c773af36 \
   --subsysnqn nqn.io-1 --hmac 1 --identity 1 --insert --keyfile /etc/nvme/tls-keys
 ```
@@ -85,11 +86,11 @@ appends the derived TLS PSK to the keyfile (`/etc/nvme/tls-keys`).
 ### Inserting an Existing Key
 
 `nvme check-tls-key --insert` in nvme-cli 2.x; 3.0 split checking and inserting
-into separate commands, so this is now `nvme keys insert-tls` (which always
-inserts -- there is no `--insert` flag to leave out):
+into separate commands, so this is now `nvme keys insert-tls-psk` (which
+always inserts -- there is no `--insert` flag to leave out):
 
 ```bash
-nvme keys insert-tls \
+nvme keys insert-tls-psk \
   --hostnqn nqn.2014-08.org.nvmexpress:uuid:befdec4c-2234-11b2-a85c-ca77c773af36 \
   --subsysnqn nqn.io-1 --identity 1 \
   --keydata NVMeTLSkey-1:01:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACtVQoZ: \
@@ -98,8 +99,8 @@ nvme keys insert-tls \
 
 This command inserts the configured key (`--keydata`) into the kernel keyring
 and appends the derived TLS PSK to the keyfile. To check whether a key is
-already loaded without inserting it, use `nvme keys check-tls` (nvme-cli 2.x:
-`nvme check-tls-key`, without `--insert`).
+already loaded without inserting it, use `nvme keys check-tls-psk` (nvme-cli
+2.x: `nvme check-tls-key`, without `--insert`).
 
 ### Loading Keys on Boot or Module Load
 

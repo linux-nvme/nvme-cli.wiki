@@ -40,10 +40,11 @@ Use the printed value with `--kxchap-secret` on `nvme connect`, or with
 ### `nvme keys check-kxchap-secret`
 
 Checks that a string is a valid KX-HMAC-CHAP secret, and optionally whether it
-is already loaded in a keyring:
+is already loaded in a keyring. Add `-v`/`--verbose` to print the verdict;
+without it, only the exit status reports success or failure:
 
 ```bash
-$ nvme keys check-kxchap-secret --keydata DHHC-1:01:ia6zGodOr4SEG0Zzaw398rpY0wqipUWj4jWjUh4HWUz6aQ2n:
+$ nvme keys check-kxchap-secret -v --keydata DHHC-1:01:ia6zGodOr4SEG0Zzaw398rpY0wqipUWj4jWjUh4HWUz6aQ2n:
 ```
 
 | Option | Meaning |
@@ -52,6 +53,7 @@ $ nvme keys check-kxchap-secret --keydata DHHC-1:01:ia6zGodOr4SEG0Zzaw398rpY0wqi
 | `-i`, `--identity` | Also check whether this identity is already loaded in the keyring. |
 | `-k`, `--keyring` | Keyring to check. Default `.nvme`. |
 | `-t`, `--keytype` | Keyring key type to look up. Default `kxchap`. |
+| `-v`, `--verbose` | Print the verdict on stdout. Without it, only the exit status reports success or failure. |
 
 This command never changes the keyring.
 
@@ -60,13 +62,14 @@ This command never changes the keyring.
 There are two ways to get a TLS PSK into the keyring: generate a new one, or
 insert one you already have.
 
-### `nvme keys gen-tls`
+### `nvme keys gen-tls-psk`
 
-Generates a new TLS PSK from random secret material, and (with `--insert`)
-derives and stores the retained key the kernel actually uses:
+Generates a new configured PSK from random secret material, and (with
+`--insert`) derives the retained PSK and then the TLS PSK from it, storing
+the TLS PSK -- the one the kernel actually uses -- in the keyring:
 
 ```bash
-nvme keys gen-tls --hostnqn <host-nqn> --subsysnqn <subsys-nqn> \
+nvme keys gen-tls-psk --hostnqn <host-nqn> --subsysnqn <subsys-nqn> \
   --hmac 1 --identity 1 --insert --keyfile /etc/nvme/tls-keys
 ```
 
@@ -76,50 +79,59 @@ nvme keys gen-tls --hostnqn <host-nqn> --subsysnqn <subsys-nqn> \
 | `-c`, `--subsysnqn` | Subsystem NQN the key is derived for. |
 | `-m`, `--hmac` | Hash function (1 = SHA-256, 2 = SHA-384). Default 1. |
 | `-I`, `--identity` | TLS identity version: 0 (original) or 1 (TP8018). |
-| `-i`, `--insert` | Store the retained key in the keyring instead of printing the raw PSK. |
+| `-i`, `--insert` | Also derive and store the TLS PSK in the keyring. |
+| `-C`, `--compat` | Use the original non-RFC 8446 algorithm when deriving the retained and TLS PSKs, for compatibility with older implementations. |
 | `-f`, `--keyfile` | Also append the key to this file. Requires `--insert`. |
 
-Without `--insert`, this prints the raw PSK in interchange format
-(`NVMeTLSkey-1:01:...`) instead of storing anything.
+The configured PSK is always printed, in interchange format
+(`NVMeTLSkey-1:01:...`), whether or not `--insert` is given.
 
-### `nvme keys insert-tls`
+### `nvme keys insert-tls-psk`
 
-Takes a PSK you already have (in interchange format) and derives + stores the
-retained key from it. Use this when you received a PSK from somewhere else,
-rather than generating a fresh one:
+Takes a configured PSK you already have (in interchange format) and derives
+the retained PSK and then the TLS PSK from it, storing the TLS PSK. Use this
+when you received a PSK from somewhere else, rather than generating a fresh
+one:
 
 ```bash
-nvme keys insert-tls --hostnqn <host-nqn> --subsysnqn <subsys-nqn> \
+nvme keys insert-tls-psk --hostnqn <host-nqn> --subsysnqn <subsys-nqn> \
   --keydata NVMeTLSkey-1:01:... --keyfile /etc/nvme/tls-keys
 ```
 
 | Option | Meaning |
 |---|---|
-| `-n`, `--hostnqn` | Host NQN to derive the retained key for. |
-| `-c`, `--subsysnqn` | Subsystem NQN to derive the retained key for. Required. |
+| `-n`, `--hostnqn` | Host NQN to derive the retained PSK for. |
+| `-c`, `--subsysnqn` | Subsystem NQN to derive the retained PSK for. Required. |
 | `-d`, `--keydata` | PSK to insert. Read from stdin if not given. |
 | `-I`, `--identity` | TLS identity version: 0 or 1. |
+| `-C`, `--compat` | Use the original non-RFC 8446 algorithm when deriving the retained and TLS PSKs, for compatibility with older implementations. |
 | `-f`, `--keyfile` | Also append the key to this file. |
 
-This command always inserts. There is no `--insert` flag, unlike `gen-tls`.
+This command always inserts. There is no `--insert` flag, unlike
+`gen-tls-psk`.
 
-### `nvme keys check-tls`
+### `nvme keys check-tls-psk`
 
-Checks that a string is a valid TLS PSK, and optionally whether its derived
-retained key is already loaded:
+Checks that a string is a valid configured PSK, and -- if `--subsysnqn` is
+given -- whether the TLS PSK derived from it is already loaded in the
+keyring. Like other `check-*` commands, add `-v`/`--verbose` to print the
+verdict; without it, only the exit status reports success or failure:
 
 ```bash
-$ nvme keys check-tls --keydata NVMeTLSkey-1:01:... --subsysnqn <subsys-nqn>
+$ nvme keys check-tls-psk -v --keydata NVMeTLSkey-1:01:... --subsysnqn <subsys-nqn>
 ```
 
 | Option | Meaning |
 |---|---|
 | `-d`, `--keydata` | PSK to check. Read from stdin if not given. |
-| `-c`, `--subsysnqn` | Also check whether this identity is already loaded. |
+| `-c`, `--subsysnqn` | Also check whether the derived TLS PSK is already loaded. |
 | `-n`, `--hostnqn` | Host NQN. Only used together with `--subsysnqn`. |
 | `-I`, `--identity` | TLS identity version: 0 or 1. |
+| `-C`, `--compat` | Use the original non-RFC 8446 algorithm when deriving the TLS PSK identity. No effect with identity version 0. |
+| `-v`, `--verbose` | Print the verdict on stdout. Without it, only the exit status reports success or failure. |
 
-This command never changes the keyring. Use `insert-tls` to actually load a key.
+This command never changes the keyring. Use `insert-tls-psk` to actually load
+a key.
 
 ## Keyring bulk operations
 

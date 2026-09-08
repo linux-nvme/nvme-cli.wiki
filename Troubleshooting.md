@@ -109,10 +109,33 @@ instead, and persist it in `nvme-fabrics.conf`. See
 
 ## `nvme check-tls-key --insert`: unrecognized option
 
-nvme-cli 3.0 split `check-tls-key` into two commands: `nvme keys check-tls`
-(checks a key, never changes the keyring) and `nvme keys insert-tls` (always
-inserts). The old `--insert` flag has no equivalent under `check-tls`. Use `nvme
-keys insert-tls` instead. See [The `nvme keys` Plugin](nvme-keys-Plugin).
+nvme-cli 3.0 split `check-tls-key` into two commands: `nvme keys check-tls-psk`
+(checks a key, never changes the keyring) and `nvme keys insert-tls-psk`
+(always inserts). The old `--insert` flag has no equivalent under
+`check-tls-psk`. Use `nvme keys insert-tls-psk` instead. See
+[The `nvme keys` Plugin](nvme-keys-Plugin).
+
+## `nvme keys check-kxchap-secret`/`check-tls-psk` print nothing
+
+This is a behavior change in nvme-cli 3.0, not a bug: these two `check-*`
+commands report their verdict through the exit code only by default now.
+
+```
+$ nvme keys check-kxchap-secret --keydata DHHC-1:01:ia6zGodOr4SEG0Zzaw398rpY0wqipUWj4jWjUh4HWUz6aQ2n:
+$ echo $?
+0
+```
+
+Add `-v`/`--verbose` to get the human-readable verdict back:
+
+```
+$ nvme keys check-kxchap-secret -v --keydata DHHC-1:01:ia6zGodOr4SEG0Zzaw398rpY0wqipUWj4jWjUh4HWUz6aQ2n:
+Secret is valid (HMAC 1, length 32, CRC ...)
+```
+
+A key that fails validation still prints its error to stderr and exits
+non-zero either way -- only the success-path verdict line is gated behind
+`--verbose`. See [The `nvme keys` Plugin](nvme-keys-Plugin).
 
 ## Ensuring correct shutdown ordering for NVMe/TCP mounted filesystems
 

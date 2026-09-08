@@ -18,9 +18,9 @@ including internal library changes, see
 |---|---|
 | `nvme gen-dhchap-key` | `nvme keys gen-kxchap-secret` |
 | `nvme check-dhchap-key` | `nvme keys check-kxchap-secret` |
-| `nvme gen-tls-key` | `nvme keys gen-tls` |
-| `nvme check-tls-key` | `nvme keys check-tls` |
-| `nvme check-tls-key --insert` | `nvme keys insert-tls` (no direct equivalent under `check-tls`) |
+| `nvme gen-tls-key` | `nvme keys gen-tls-psk` |
+| `nvme check-tls-key` | `nvme keys check-tls-psk` |
+| `nvme check-tls-key --insert` | `nvme keys insert-tls-psk` (no direct equivalent under `check-tls-psk`) |
 | `nvme tls --import` | `nvme keys import` |
 | `nvme tls --export` | `nvme keys export` |
 | `nvme tls --revoke` | `nvme keys revoke` |
@@ -118,6 +118,12 @@ These commands did not rename, but behave differently in 3.0:
 - **`nvme check-dhchap-key` / `nvme keys check-kxchap-secret`**: output wording
   changed from "Key is valid"/"Key is loaded" to "Secret is valid"/"Secret is
   loaded". Exit codes are unchanged.
+
+- **`nvme keys check-kxchap-secret` / `nvme keys check-tls-psk`**: the verdict
+  line (the wording above, or "Configured PSK is valid"/"TLS PSK is loaded"
+  for `check-tls-psk`) now prints only with `-v`/`--verbose`. Without it, only
+  the exit status reports success or failure; errors still print to stderr
+  unconditionally.
 
 - **`nvme ns create`/`delete`/`attach`/`detach`**: no confirmation message on
   success by default. `nvme ns create` also no longer prints the assigned
