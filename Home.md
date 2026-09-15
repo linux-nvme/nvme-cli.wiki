@@ -14,7 +14,7 @@ nvme-cli project.
 * [How to set up NVMe-oF autoconnect](How-to-set-up-NVMe-oF-autoconnect)
 * [NVMe-oF Persistent Discovery Controllers (PDC)](NVMe-oF-Persistent-Discovery-Controllers)
 * [NVMe-oF Multipath and ANA](NVMe-oF-Multipath-and-ANA)
-* [nvme-discoverd](nvme-discoverd)
+* [nvme-discoverd](https://github.com/linux-nvme/nvme-cli/wiki/nvme%E2%80%90discoverd)
 
 ## Security & Encryption
 * [The `nvme keys` Plugin](nvme-keys-Plugin)
