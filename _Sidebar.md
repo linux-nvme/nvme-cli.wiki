@@ -13,11 +13,14 @@
 * [How to set up NVMe-oF autoconnect](How-to-set-up-NVMe-oF-autoconnect)
 * [NVMe-oF Persistent Discovery Controllers (PDC)](NVMe-oF-Persistent-Discovery-Controllers)
 * [NVMe-oF Multipath and ANA](NVMe-oF-Multipath-and-ANA)
+* [nvme-discoverd](nvme‐discoverd)
 
 **Security & Encryption**
 * [The `nvme keys` Plugin](nvme-keys-Plugin)
 * [How to securely erase an NVMe device](How-to-securely-erase-an-NVMe-device)
 * [TCG Opal with nvme‐cli and cryptsetup](How-to-enable-TCG-Opal-support-with-nvme‐cli-and-cryptsetup)
+* [nvme-keysd](nvme-keysd)
+* [Privilege Separation](Privilege-Separation)
 
 **Monitoring**
 * [NVMe Prometheus Exporter](NVMe-Prometheus-Exporter)
