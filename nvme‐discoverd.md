@@ -2,15 +2,23 @@
 
 nvme-discoverd is a systemd daemon. It is built from the nvme-cli source tree.
 It keeps a host's NVMe-oF fabric connections up. It connects the Discovery
-Controllers it is told about. Those come from static configuration, NBFT, or
-Fibre Channel discovery. Once a Discovery Controller is connected, discoverd
-reads its Discovery Log Page (DLP). It then discovers and connects the I/O
-Controllers and any referred Discovery Controllers that DLP lists. It retries
-automatically when a connection fails or drops. It has no role on a host with
-only local (PCIe) NVMe. It is needed only for NVMe over Fabrics. It is
-currently a **technology preview**. It is disabled by default. Build with
-`-Dnvme-discoverd=enabled` to try it. It requires the `fabrics` build option
-and libsystemd 253 or later.
+Controllers it is told about. Those come from static configuration, NBFT,
+Fibre Channel discovery, or (since 3.2, opt-in) mDNS. Once a Discovery
+Controller is connected, discoverd reads its Discovery Log Page (DLP). It then
+discovers and connects the I/O Controllers and any referred Discovery
+Controllers that DLP lists. It retries automatically when a connection fails
+or drops. It has no role on a host with only local (PCIe) NVMe. It is needed
+only for NVMe over Fabrics. It is currently a **technology preview**. It
+requires the `fabrics` build option and libsystemd 253 or later.
+
+Since nvme-cli 3.2 (unreleased), nvme-discoverd is built by default when
+libsystemd 253 or later is available. In 3.0 and 3.1, it is disabled by
+default. Build with `-Dnvme-discoverd=enabled` to try it there. The daemon
+only runs when you enable it:
+
+```bash
+systemctl enable --now nvme-discoverd.service
+```
 
 ## Why does it exist?
 
@@ -61,20 +69,52 @@ stacd. nvme-discoverd and nvme-stas can both run on the same host. They
 coordinate through the NVMe-oF ownership registry and the system-wide
 exclusion list. Neither one touches a connection the other one owns.
 
+## mDNS discovery (TP8009)
+
+Since nvme-cli 3.2 (unreleased), nvme-discoverd can find Discovery Controllers
+through mDNS. This is opt-in. It needs:
+
+- nvme-discoverd built with the `mdns` meson option. This option needs
+  libsystemd 258 or later. It is built by default when this version is
+  available.
+- systemd-resolved 258 or later at runtime, with mDNS enabled
+  (`MulticastDNS=yes`).
+- `zeroconf = true` in `nvme-discoverd.conf`:
+
+```ini
+[Discovery]
+zeroconf = true
+```
+
+nvme-discoverd re-reads this setting on `SIGHUP`.
+
+## Working with the legacy autoconnect
+
+Since nvme-cli 3.2, the legacy udev/systemd autoconnect is built only when
+nvme-discoverd is not built. `-Dnvmf-autoconnect=enabled` installs both.
+
+If both are installed, the legacy udev rules are active at once.
+nvme-discoverd runs only when you enable `nvme-discoverd.service`. While
+nvme-discoverd is active, `nvmf-autoconnect.service` and the FC kickstart skip
+their connect step. So the two do not race.
+
+nvme-discoverd and the autoconnect units start after `tlshd.service`. Without
+tlshd, a TLS connection fails at once. This ordering does not start tlshd. You
+must enable tlshd yourself if you use TLS.
+
 ## Current limits
 
-- No mDNS/DNS-SD discovery yet. Only static configuration, NBFT, Discovery Log
-  Page referrals, and Fibre Channel discovery are supported.
-- Not built by default. It can be installed side by side with the legacy
-  udev/systemd autoconnect mechanism. The two are not meant to be relied on
-  together. They overlap. Both react to the same events. Both may try to
-  connect the same target at once. It is not established which one reacts
-  faster and wins that race.
+- No TP8010 Fabric Zoning. nvme-discoverd never disconnects a controller
+  because of a discovery change. See [How is it different from
+  nvme-stas?](#how-is-it-different-from-nvme-stas)
+- In nvme-cli 3.0 and 3.1, nvme-discoverd is not built by default, and the
+  legacy autoconnect does not skip its connect step while nvme-discoverd runs.
+  Both react to the same events. Do not rely on both at once.
 
-Optional today is not permanent. The legacy udev/systemd autoconnect mechanism
-will eventually be deprecated and removed. Once that happens, nvme-discoverd
-(or a successor covering the same job) becomes the only way to autoconnect
-NVMe-oF targets on Linux. It stops being optional. No date is set for that.
+The legacy udev/systemd autoconnect mechanism will eventually be deprecated
+and removed. Then nvme-discoverd (or a successor covering the same job)
+becomes the only way to autoconnect NVMe-oF targets on Linux. No date is set
+for that.
 
 ## See also
 

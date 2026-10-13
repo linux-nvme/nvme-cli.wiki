@@ -97,10 +97,16 @@ take the same `--persistent` option:
 
 | Value | Meaning |
 |---|---|
-| (option omitted) | **no** -- never persist. This is the default. |
+| (option omitted) | **auto** since nvme-cli 3.2. **no** in 3.0 and 3.1. |
 | `--persistent` (bare) | **auto** -- persist this DC's connection only if its own EPCSD flag says it supports it. Otherwise disconnect, same as `no`, and log a warning. |
 | `--persistent=force` | **force** -- persist regardless of what EPCSD reports, for a target whose self-reported EPCSD cannot be trusted. |
-| `--persistent=no` | Explicitly never persist. Useful to override a default set elsewhere. |
+| `--persistent=no` | **no** -- never persist. Use this to opt out of the default. |
+
+The default changed in nvme-cli 3.2 (unreleased). Since then, a DC stays
+connected wherever the target reports EPCSD, without any option. Targets
+without EPCSD are not affected. `nvme config create --discovery` and converted
+`discovery.conf` lines now write `persistent = auto`. Use `--persistent=no` to
+get the old behavior.
 
 Because the value is optional, it must be attached directly to the option:
 `--persistent=force`. `--persistent force` as two separate arguments silently
@@ -160,8 +166,12 @@ The `not persisting, EPCSD=0` message therefore only ever appears on a DC that
 
 ```bash
 # Read the log page, keep the DC connected if (and only if) it says it
-# supports persistence:
+# supports persistence. Since 3.2 this is the default, so --persistent
+# can be left out:
 nvme discover -t tcp -a 192.168.1.116 -s 8009 --persistent
+
+# Never keep the DC connected:
+nvme discover -t tcp -a 192.168.1.116 -s 8009 --persistent=no
 
 # Same, but trust this target's persistence unconditionally:
 nvme discover -t tcp -a 192.168.1.116 -s 8009 --persistent=force
@@ -256,25 +266,29 @@ of its own, and a separate project, nvme-stas, provides a third. See [How to
 set up NVMe-oF autoconnect](How-to-set-up-NVMe-oF-autoconnect) for the full
 picture of the first two.
 
-**udev/systemd autoconnect (default, enabled unless built without
-`nvmf-autoconnect`).** The kernel surfaces the AEN as a uevent on the
-persistent DC's device. `70-nvmf-autoconnect.rules` watches for it and starts
-`nvmf-connect@.service`, which runs `nvme connect-all --owner=autoconnect
---quiet` with the transport, address, service id, host address and host
-interface taken from the uevent, so it re-reads that one DC's Discovery Log
-Page and connects whatever is new. Anything already connected is left alone;
-this never disconnects an existing controller in response to a discovery
-change.
+**udev/systemd autoconnect (legacy).** Since nvme-cli 3.2, it is built only
+when nvme-discoverd is not built, or with `-Dnvmf-autoconnect=enabled`. The
+kernel surfaces the AEN as a uevent on the persistent DC's device.
+`70-nvmf-autoconnect.rules` watches for it and starts `nvmf-connect@.service`,
+which runs `nvme connect-all --owner=autoconnect --quiet` with the transport,
+address, service id, host address and host interface taken from the uevent, so
+it re-reads that one DC's Discovery Log Page and connects whatever is new.
+Anything already connected is left alone; this never disconnects an existing
+controller in response to a discovery change.
 
-**nvme-discoverd (experimental, opt-in daemon).** `nvme-discoverd` holds the
-persistent DC connections itself and reacts to the same AEN inside its own
-event loop, without needing a udev round-trip. It also does one thing the udev
-path does not: a DC whose EPCSD came back 0 is disconnected right after its
-log page is read. Per spec, such a DC shall not support Keep Alive or
-Asynchronous Events, so there is nothing to wait on. Instead, nvme-discoverd
-reconnects and re-checks it on a timer, `epcsd-poll-interval-minutes` in
-`nvme-discoverd.conf`, default 15 minutes. A DC with EPCSD=1 is never polled
-this way; it just stays connected and waits for its AEN.
+**nvme-discoverd (technology preview).** Since nvme-cli 3.2, it is built by
+default. You enable it with `systemctl enable nvme-discoverd.service`.
+`nvme-discoverd` holds the persistent DC connections itself and reacts to the
+same AEN inside its own event loop, without needing a udev round-trip. It also
+does one thing the udev path does not: a DC whose EPCSD came back 0 is
+disconnected right after its log page is read. Per spec, such a DC shall not
+support Keep Alive or Asynchronous Events, so there is nothing to wait on.
+Instead, nvme-discoverd reconnects and re-checks it on a timer,
+`epcsd-poll-interval-minutes` in `nvme-discoverd.conf`, default 15 minutes. A
+DC with EPCSD=1 is never polled this way; it just stays connected and waits
+for its AEN. Since nvme-cli 3.1, nvme-discoverd honors `persistent = force`. A
+DC with this setting stays connected even if it reports EPCSD=0. A DC with
+`persistent = no` connects without a Keep Alive timeout.
 
 **nvme-stas** is the third option. It is a separate project, not part of
 nvme-cli, and is covered on its own below.
@@ -330,18 +344,13 @@ persistent = force
 controller = transport=tcp;traddr=192.168.1.11;trsvcid=8009
 ```
 
-Two differences from nvme-cli are worth knowing if you move between them:
+stafd treats a DC without the key as `auto`. nvme-cli does the same since
+3.2. In nvme-cli 3.0 and 3.1, the default was `no`. Keep this in mind if you
+move a configuration between an older nvme-cli and nvme-stas.
 
-- **The default differs.** With the key entirely absent, nvme-cli/libnvme
-  treat a DC as `no` (never persist). stafd treats it as `auto` (hold it open
-  wherever EPCSD allows). stafd exists specifically to hold discovery
-  connections open, so defaulting to "never persist" would defeat the daemon.
-- **nvme-discoverd does not yet honor a per-DC override the way stafd does.**
-  nvme-discoverd currently parks any DC with EPCSD=0 unconditionally and has
-  no equivalent of `persistent = force` to keep such a DC connected anyway.
-  `nvme-stas`'s `persistent = force` does that today. If you need to force
-  persistence on a target whose EPCSD reporting you don't trust, nvme-stas
-  currently gives you that where nvme-discoverd does not.
+nvme-discoverd before 3.1 parked any DC with EPCSD=0 and ignored
+`persistent = force`. Since 3.1, nvme-discoverd and stafd both honor
+`persistent = force`.
 
 The EPCSD-aware logic landed in both libnvme/nvme-discoverd and nvme-stas in
 the same week around the nvme-cli 3.0 release (late August/early September
@@ -351,7 +360,7 @@ even though they don't share code.
 ## Verifying it's working
 
 ```bash
-# Connect with persistence:
+# Connect with persistence (the default since 3.2):
 nvme discover -t tcp -a 192.168.1.116 -s 8009 --persistent -v
 
 # Confirm the DC is still connected (it shows up as its own subsystem,
@@ -391,14 +400,18 @@ to best-effort. See [Migrating from nvme-cli 2.x to
 
 ## Current limits
 
-As shipped in nvme-cli 3.0, PDC is opt-in. You decide which DCs persist,
-either with `--persistent` on the command line or `persistent =` in
-`nvme-fabrics.conf`. There is no behavior yet where `nvme discover` creates a
-PDC by default for every unique target port it sees, without being told to.
-That specific enhancement was requested in
-<https://github.com/linux-nvme/nvme-cli/issues/3112>, which was closed once
-the opt-in mechanism above landed. Automatic, zero-configuration persistence
-for every target port is not implemented.
+In nvme-cli 3.0 and 3.1, PDC is opt-in. You decide which DCs persist, either
+with `--persistent` on the command line or `persistent =` in
+`nvme-fabrics.conf`.
+
+Since nvme-cli 3.2 (unreleased), `auto` is the default. A DC persists without
+any configuration, if the target reports EPCSD. A target without EPCSD still
+gets no PDC, unless you set `persistent = force` for it. This was requested in
+<https://github.com/linux-nvme/nvme-cli/issues/3112>.
+
+nvme-cli 3.0 and 3.1 also did not send the Keep Alive timeout to a DC on `nvme
+discover` and `nvme connect-all`. Because of this, the DC was never asked for
+a persistent connection. This is fixed in 3.2.
 
 ## See also
 

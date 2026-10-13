@@ -3,8 +3,9 @@
 Privilege separation is a planned change to how nvme-cli runs. Only a small
 helper process keeps root privileges. All other code runs without them.
 
-This is a **design draft**. Nothing on this page is implemented yet. It is
-planned for a 3.x release after 3.0. The design is discussed in
+This is a **design draft**. Privilege separation itself is not implemented
+yet. The preparation in the plugins is done in nvme-cli 3.2 (unreleased). The
+feature is planned for a later 3.x release. The design is discussed in
 [issue #3879](https://github.com/linux-nvme/nvme-cli/issues/3879). Comments
 there are welcome.
 
@@ -66,12 +67,19 @@ functions send the command to the helper.
 
 Do not call `ioctl()` directly on the file descriptor from
 `libnvme_transport_handle_get_fd()`. With privilege separation, this function
-returns `LIBNVME_INVALID_FD`. Two plugins do this today:
+returns `LIBNVME_INVALID_FD`. Use the libnvme API instead.
 
-- `plugins/sed/sedopal_cmd.c` (SED Opal ioctls)
-- `plugins/scaleflux/sfx-nvme.c` (vendor and block ioctls)
+The design named two plugins that called raw ioctls. Both are fixed in nvme-cli
+3.2 (unreleased) as a preparation for privilege separation:
 
-These two plugins will get new request types in the helper.
+- `plugins/sed`: uses the new libnvme sed module (`libnvme-sed.h`) for level 0
+  discovery and Opal operations.
+- `plugins/scaleflux`: uses libnvme calls instead of block device ioctls. The
+  ScaleFlux proprietary ioctls are removed. Because of this, the clean card
+  feature is gone, and CSD 2000 drives with the proprietary driver are no
+  longer supported.
+
+No plugin issues raw device ioctls now.
 
 ## What changes for libnvme users
 
@@ -80,7 +88,7 @@ change. The library SONAME does not change.
 
 ## Current limits
 
-- Not implemented yet.
+- Not implemented yet. Only the preparation in the plugins is done.
 - The packaging method (file capabilities, setuid root or polkit) is not
   decided.
 - Large transfers, for example telemetry logs, need a larger buffer limit. The

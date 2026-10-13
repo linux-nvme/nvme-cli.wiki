@@ -4,14 +4,27 @@ nvme-cli ships udev rules, systemd units, and a dracut module that connect
 NVMe-oF subsystems automatically. You do not have to run `nvme connect` by hand.
 This page describes how the pieces fit together.
 
-nvme-cli 3.0 has two independent autoconnect mechanisms:
+nvme-cli has two independent autoconnect mechanisms:
 
-- **udev/systemd autoconnect** (this page). Enabled by default. Build option
-  `-Dnvmf-autoconnect=enabled`.
-- **nvme-discoverd**, a newer daemon. Disabled by default. It is a technology
+- **udev/systemd autoconnect** (this page). Build option `nvmf-autoconnect`.
+- **[nvme-discoverd](nvme‐discoverd)**, a newer daemon. It is a technology
   preview and is not covered here.
 
-Both can be installed side by side. Do not rely on both at once; they overlap.
+Which one is built depends on the release:
+
+| Release | udev/systemd autoconnect | nvme-discoverd |
+|---|---|---|
+| 3.0, 3.1 | Built by default. | Not built by default. |
+| 3.2 (unreleased) | Built only when nvme-discoverd is not built. | Built by default when libsystemd 253 or later is available. |
+
+`-Dnvmf-autoconnect=enabled` installs both. Do not rely on both at once in 3.0
+and 3.1, because they overlap. Since 3.2, `nvmf-autoconnect.service` and the FC
+kickstart skip their connect step while nvme-discoverd is active.
+
+Since 3.2, `nvmf-autoconnect.service`, `nvmf-connect@.service` and
+`nvmf-connect-nbft.service` start after `tlshd.service`. Without tlshd, a TLS
+connection fails at once. This ordering does not start tlshd. Enable tlshd
+yourself if you use TLS.
 
 ## What gets installed
 
