@@ -104,16 +104,18 @@ tls-key        = vol1-psk
 | `systemd-creds` | `tls-key` contains the name of a credential in `/etc/nvme/creds/`. |
 | `kmip:<name>` | `tls-key` contains the Name of a key on the KMS `<name>`. `kmip` alone is enough when only one KMS is configured. See [KMIP](#kmip). |
 
-nvme-keysd writes the key into the keyring that `keyring` names. The default is
-`.nvme`.
+nvme-keysd writes the key into the keyring named by the `keyring` key of the
+entry, in the endpoint section or in `[Host]`. The default is `.nvme`.
 
-Enable the service:
+Enable the service once, after nvme-keysd is installed. A distribution package
+may already do this. After a build from source with meson, do it by hand:
 
 ```bash
 systemctl enable --now nvme-keysd.service
 ```
 
-Restart it after you add or change a credential or a KMIP key:
+Do not run this command again when you change the configuration. Restart the
+service instead, after you add or change an entry, a credential or a KMIP key:
 
 ```bash
 systemctl restart nvme-keysd.service
