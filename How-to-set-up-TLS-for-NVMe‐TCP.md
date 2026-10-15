@@ -62,6 +62,10 @@ creating and making the keys persistent over boot cycles are not necessary.
 To stress this point, the nvme-cli is explicitly trying to avoid handling the
 keys, the only requirement is that the keys are present in the keystore.
 
+[nvme-keysd](nvme-keysd) is such a component. It loads the keys at boot from
+encrypted systemd credentials or from a key management server (KMIP). With
+nvme-keysd, the keys are not stored in plain text on disk.
+
 > nvme-cli 3.0 moved key management into a `nvme keys` plugin, e.g. `nvme
 > gen-tls-key` is now `nvme keys gen-tls-psk`. The commands below use the 3.0
 > names; the 2.x names are noted alongside them and still work today as
@@ -123,11 +127,15 @@ will load keys from `/etc/nvme/tls-keys` automatically.
 ACTION=="add", SUBSYSTEM=="module", KERNEL=="nvme_tcp", TEST=="@SYSCONFDIR@/nvme/tls-keys", RUN+="@SBINDIR@/nvme keys import --keyfile @SYSCONFDIR@/nvme/tls-keys"
 ```
 
+`/etc/nvme/tls-keys` holds the keys in plain text. To keep them encrypted, use
+[nvme-keysd](nvme-keysd) instead.
+
 ### Recommendation for Handling TLS Keys
 
 The `nvme connect` command also allows passing a TLS key directly via the
 command line or a JSON config file. Avoid this method in production
-environments, as it may expose keys.
+environments, as it may expose keys. To name a key in `nvme-fabrics.conf`
+without the key itself, use [nvme-keysd](nvme-keysd).
 
 ### Establishing a Connection
 
@@ -257,6 +265,10 @@ the `/sys/class/nvme/nvmeX/tls_key` sysfs attribute. This will cause the
 connection to be reset and a new TLS connection will be started with the new
 key. Do ensure that the key is present on the target before attempting to
 reconnect; otherwise the reconnect might fail.
+
+nvme-keysd does not do this. When it replaces a key, existing connections are
+not affected, and new connections use the new key. See
+[nvme-keysd](nvme-keysd#replacing-a-key).
 
 # NVMe authentication with secure concatenation
 
