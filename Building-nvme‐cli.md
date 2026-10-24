@@ -78,6 +78,19 @@ part of the build.
 For some older distributions, additional packages need to be installed first;
 see the sections below.
 
+## Pre-built static binaries
+
+You do not have to build nvme-cli yourself to test it. Static x86_64
+binaries are available on the
+[releases page](https://github.com/linux-nvme/nvme-cli/releases):
+
+- `nightly`: a pre-release with a static Linux build of the latest master
+  commit. It is updated on every push to master.
+  Direct link:
+  [nvme-cli-latest-x86_64](https://github.com/linux-nvme/nvme-cli/releases/download/nightly/nvme-cli-latest-x86_64).
+- Releases after v3.1: each release has static Linux and Windows binaries
+  attached.
+
 ## Per-distribution setup
 
 ### Fedora
