@@ -21,4 +21,4 @@ This is expected behavior and by design in the Linux NVMe driver:
 * **Correlating Topology:** Run `nvme list -v` or `nvme list-subsys -v` to view subsystems, controllers, and namespaces organized together hierarchically.
 * **Stable Device Addressing:** Identify and mount devices using persistent identifiers such as:
   * Persistent symlinks under `/dev/disk/by-id/` (e.g., `nvme-eui.*`, `nvme-nvme.*`)
-  * Subsystem NQN (`nvme-subsysX - NQN=...`) or serial numbers (`SN`)
+  * Subsystem NQN (`nvme-subsysX - NQN=...`)
