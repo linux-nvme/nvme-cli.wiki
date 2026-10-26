@@ -32,3 +32,6 @@
 
 **Contributing / Development**
 * [How to add a new INI configuration parameter](How-to-add-a-new-INI-configuration-parameter)
+
+**[FAQ](FAQ)**
+
