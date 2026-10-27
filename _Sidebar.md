@@ -32,6 +32,7 @@
 
 **Contributing / Development**
 * [How to add a new INI configuration parameter](How-to-add-a-new-INI-configuration-parameter)
+* [Adding tests and fuzz coverage with Claude Code](How-to-add-tests-and-fuzz-coverage-with-Claude)
 
 **[FAQ](FAQ)**
 
