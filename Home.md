@@ -34,3 +34,5 @@ nvme-cli project.
 ## Contributing / Development
 * [How to add a new INI configuration parameter](How-to-add-a-new-INI-configuration-parameter)
 * [How to add tests and fuzz coverage with Claude](How-to-add-tests-and-fuzz-coverage-with-Claude)
+
+## [Frequently Asked Questions](FAQ)
