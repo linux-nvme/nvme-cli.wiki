@@ -23,7 +23,7 @@ there are welcome.
 
 TLS for NVMe/TCP uses a pre-shared key (PSK). The kernel reads the PSK from the
 `.nvme` keyring. Without nvme-keysd, there are two ways to get a PSK there (see
-[How to set up TLS for NVMe-TCP](How-to-set-up-TLS-for-NVMe‐TCP)):
+[How to set up TLS for NVMe-TCP](How-to-set-up-TLS-for-NVMe-over-TCP)):
 
 - Write the PSK in plain text into `/etc/nvme/tls-keys`. A udev rule imports
   this file when the `nvme_tcp` module loads.
@@ -304,9 +304,9 @@ nvme-keysd.
 ## See also
 
 - `nvme-keysd(8)`, `nvme-fabrics.conf(5)`, `systemd-creds(1)`
-- [How to set up TLS for NVMe-TCP](How-to-set-up-TLS-for-NVMe‐TCP)
+- [How to set up TLS for NVMe-TCP](How-to-set-up-TLS-for-NVMe-over-TCP)
 - [The `nvme keys` Plugin](nvme-keys-Plugin)
 - [How to configure NVMe-oF connections](How-to-configure-NVMe-oF-connections)
-- [nvme-discoverd](nvme‐discoverd)
+- [nvme-discoverd](nvme-discoverd)
 - [nvme-keysd's own README](https://github.com/linux-nvme/nvme-cli/blob/master/keysd/README.md)
 - [Issue #3719: How to deal with secrets/keys?](https://github.com/linux-nvme/nvme-cli/issues/3719)

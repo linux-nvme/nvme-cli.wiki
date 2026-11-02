@@ -6,7 +6,7 @@ your own host's address explicitly.
 
 This page is a worked example. For the general rules on `--traddr` and
 `--host-traddr`, see
-[Using `--host-traddr` and `--host-iface`](Using-‐‐host‐traddr-and-‐‐host‐iface).
+[Using `--host-traddr` and `--host-iface`](Using-the-host-traddr-and-host-iface-options).
 
 ## Requirements
 

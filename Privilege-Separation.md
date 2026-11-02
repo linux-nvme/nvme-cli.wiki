@@ -139,4 +139,4 @@ the sandbox. A plugin that decodes inside the command code is not covered.
 
 - [`Documentation/PRIVSEP.md`](https://github.com/linux-nvme/nvme-cli/blob/master/Documentation/PRIVSEP.md)
 - [Issue #3879: Privilege Separation](https://github.com/linux-nvme/nvme-cli/issues/3879)
-- [Building nvme‐cli](Building-nvme‐cli)
+- [Building nvme-cli](Building-from-Source)

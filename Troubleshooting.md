@@ -96,7 +96,7 @@ command with flags. There is no direct replacement for `--scan --update`; the
 whole model changed. See
 [How to configure NVMe-oF connections](How-to-configure-NVMe-oF-connections) for
 the new `nvme config create` workflow, and
-[Migrating from nvme-cli 2.x to 3.0](Migrating-from-nvme‐cli-2.x-to-3.0) for the
+[Migrating from nvme-cli 2.x to 3.0](Migrating-from-2.x-to-3.0) for the
 full list of command changes.
 
 ## `nvme connect`: unrecognized option `--dump-config`
@@ -157,7 +157,7 @@ systemd drop-in override instead of modifying vendor unit files directly.
 
 In nvme-cli 3.0, plain `nvme disconnect-all` only disconnects controllers with
 no recorded owner in the ownership registry (see
-[Migrating from nvme-cli 2.x to 3.0](Migrating-from-nvme‐cli-2.x-to-3.0)). A
+[Migrating from nvme-cli 2.x to 3.0](Migrating-from-2.x-to-3.0)). A
 controller connected by an orchestrator, or by
 [NVMe-oF autoconnect](How-to-set-up-NVMe-oF-autoconnect), has an owner and is
 left alone. A shutdown script wants everything gone, so add `--force`:

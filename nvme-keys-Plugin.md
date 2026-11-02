@@ -9,9 +9,9 @@ handles both kinds of credential NVMe-oF uses:
 
 If you used `nvme gen-dhchap-key`, `nvme gen-tls-key`, `nvme check-tls-key`, or
 `nvme tls` before, see
-[Migrating from nvme-cli 2.x to 3.0](Migrating-from-nvme‐cli-2.x-to-3.0) for the
+[Migrating from nvme-cli 2.x to 3.0](Migrating-from-2.x-to-3.0) for the
 old-to-new command mapping. For task-based walkthroughs, see
-[How to set up TLS for NVMe-TCP](How-to-set-up-TLS-for-NVMe‐TCP) and
+[How to set up TLS for NVMe-TCP](How-to-set-up-TLS-for-NVMe-over-TCP) and
 [How to set up inband authentication](How-to-set-up-inband-authentication).
 
 This page is a reference for the eight `nvme keys` subcommands. Run `nvme keys

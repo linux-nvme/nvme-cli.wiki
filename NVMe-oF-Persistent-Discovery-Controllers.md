@@ -400,7 +400,7 @@ into the new INI format) maps a legacy connection's `"persistent": true` to
 `persistent = force`, never to `auto`. This preserves the exact old behavior
 of always persisting. It avoids silently switching an existing always-on setup
 to best-effort. See [Migrating from nvme-cli 2.x to
-3.0](Migrating-from-nvme‐cli-2.x-to-3.0).
+3.0](Migrating-from-2.x-to-3.0).
 
 ## Current limits
 
@@ -422,6 +422,6 @@ a persistent connection. This is fixed in 3.2.
 - [How to set up NVMe-oF autoconnect](How-to-set-up-NVMe-oF-autoconnect)
 - [How to configure NVMe-oF connections](How-to-configure-NVMe-oF-connections)
 - [How to connect to a target](How-to-connect-to-a-target)
-- [Migrating from nvme-cli 2.x to 3.0](Migrating-from-nvme‐cli-2.x-to-3.0)
+- [Migrating from nvme-cli 2.x to 3.0](Migrating-from-2.x-to-3.0)
 - [nvme-stas](https://github.com/linux-nvme/nvme-stas) and its [CLI comparison
   document](https://github.com/linux-nvme/nvme-stas/blob/main/NVME-STAS-CLI_COMPARISON.md)

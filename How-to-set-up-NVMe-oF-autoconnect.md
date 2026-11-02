@@ -7,7 +7,7 @@ This page describes how the pieces fit together.
 nvme-cli has two independent autoconnect mechanisms:
 
 - **udev/systemd autoconnect** (this page). Build option `nvmf-autoconnect`.
-- **[nvme-discoverd](nvme‐discoverd)**, a newer daemon. It is a technology
+- **[nvme-discoverd](nvme-discoverd)**, a newer daemon. It is a technology
   preview and is not covered here.
 
 Which one is built depends on the release:
@@ -110,7 +110,7 @@ the NVMe ownership registry (`nvme connect-all --nbft` defaults to owner `nbft`
 instead, unless `--owner` is given explicitly). In nvme-cli 3.0, `nvme
 disconnect-all` with no arguments only disconnects controllers with no recorded
 owner. It leaves these autoconnected controllers alone. See
-[Migrating from nvme-cli 2.x to 3.0](Migrating-from-nvme‐cli-2.x-to-3.0) for
+[Migrating from nvme-cli 2.x to 3.0](Migrating-from-2.x-to-3.0) for
 that behavior change.
 
 ## Vendor tuning rules
@@ -132,4 +132,4 @@ array.
 
 A fourth udev rule, `70-nvmf-keys.rules`, loads TLS keys into the kernel keyring
 when the `nvme_tcp` module loads. It is covered in
-[How to set up TLS for NVMe-TCP](How-to-set-up-TLS-for-NVMe‐TCP).
+[How to set up TLS for NVMe-TCP](How-to-set-up-TLS-for-NVMe-over-TCP).

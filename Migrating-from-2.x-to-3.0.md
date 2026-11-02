@@ -25,7 +25,7 @@ including internal library changes, see
 | `nvme tls --export` | `nvme keys export` |
 | `nvme tls --revoke` | `nvme keys revoke` |
 
-See [How to set up TLS for NVMe-TCP](How-to-set-up-TLS-for-NVMe‐TCP) and
+See [How to set up TLS for NVMe-TCP](How-to-set-up-TLS-for-NVMe-over-TCP) and
 [How to set up inband authentication](How-to-set-up-inband-authentication) for
 full examples. DH-HMAC-CHAP is also renamed to KX-HMAC-CHAP throughout, matching
 NVMe TP4201. The secret format (`DHHC-1:...`) is unchanged.

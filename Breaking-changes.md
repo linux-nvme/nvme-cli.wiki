@@ -136,7 +136,7 @@ for the full list of options.
 - `epcsd-poll-interval-minutes`, `fc-kickstart-interval-minutes` and
   `dc-giveup-timeout` moved from `[Global]` to `[Discovery]` in
   `nvme-discoverd.conf`. In `[Global]`, they are ignored with a warning. See
-  [nvme-discoverd](nvme‐discoverd#configuration).
+  [nvme-discoverd](nvme-discoverd#configuration).
 
 ### Build
 
@@ -186,7 +186,7 @@ Released 2026-09-18.
 Released 2026-09-07.
 
 nvme-cli 3.0 has many breaking changes. [Migrating from nvme-cli 2.x to
-3.0](Migrating-from-nvme‐cli-2.x-to-3.0) describes them. In short:
+3.0](Migrating-from-2.x-to-3.0) describes them. In short:
 
 - Many top-level commands moved into plugins. For example, `nvme smart-log`
   is now `nvme log smart` and `nvme id-ctrl` is now `nvme id ctrl`. The old
@@ -215,4 +215,4 @@ nvme-cli 3.0 has many breaking changes. [Migrating from nvme-cli 2.x to
 ## See also
 
 - [NEWS.md](https://github.com/linux-nvme/nvme-cli/blob/master/NEWS.md)
-- [Migrating from nvme-cli 2.x to 3.0](Migrating-from-nvme‐cli-2.x-to-3.0)
+- [Migrating from nvme-cli 2.x to 3.0](Migrating-from-2.x-to-3.0)

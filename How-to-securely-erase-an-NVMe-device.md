@@ -4,7 +4,7 @@ nvme-cli has two commands that erase data beyond recovery: `nvme sanitize` and
 `nvme format --ses`. Both are destructive. Neither has an undo.
 
 If your drive is TCG Opal-locked, see
-[How to enable TCG Opal support with nvme‐cli and cryptsetup](How-to-enable-TCG-Opal-support-with-nvme‐cli-and-cryptsetup)
+[How to enable TCG Opal support with nvme-cli and cryptsetup](How-to-enable-TCG-Opal-support-with-cryptsetup)
 instead. `nvme sed revert` is a third way to destroy data, specific to Opal
 drives.
 

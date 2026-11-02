@@ -188,7 +188,7 @@ secrets are rejected. Without such a section, `nvme connect-all` uses the
 of the file. See `nvme-fabrics.conf(5)` for the details.
 
 See [How to set up inband authentication](How-to-set-up-inband-authentication)
-and [How to set up TLS for NVMe-TCP](How-to-set-up-TLS-for-NVMe‐TCP) for how to
+and [How to set up TLS for NVMe-TCP](How-to-set-up-TLS-for-NVMe-over-TCP) for how to
 generate these values; both pages' "saving the configuration" sections use `nvme
 config create` exactly as shown below.
 
