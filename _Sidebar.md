@@ -26,6 +26,7 @@
 * [NVMe Prometheus Exporter](NVMe-Prometheus-Exporter)
 
 **Reference**
+* [Breaking changes](Breaking-changes)
 * [Migrating from nvme-cli 2.x to 3.0](Migrating-from-nvme‐cli-2.x-to-3.0)
 * [OCP documentation](OCP-documentation)
 * [Troubleshooting](Troubleshooting)
