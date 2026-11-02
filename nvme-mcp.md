@@ -30,7 +30,16 @@ itself.
 - Python 3.10 or later. nvme-mcp needs only the standard library. If
   `python3` is older, nvme-mcp runs the newest `python3.N` it finds.
 - An nvme binary that supports `nvme top -o json` (3.2 or later).
-- root, like `nvme top`.
+
+nvme-mcp does not need root for most work. `nvme top` reads only sysfs files
+that every user can read. root is needed for:
+
+- The kernel log in `nvme_watch`. When `kernel.dmesg_restrict` is 1, only root
+  can read `/dev/kmsg`. Many distributions set this. Without root,
+  `nvme_watch` works, but it reports `KernelLogError` instead of the kernel log
+  lines.
+- The tools of `--allow-iopolicy`. Only root can write the `iopolicy` file of
+  a subsystem.
 
 nvme-mcp is not built or installed. Run it from the source tree.
 
@@ -39,19 +48,20 @@ nvme-mcp is not built or installed. Run it from the source tree.
 Add nvme-mcp as an MCP server to your agent. With Claude Code:
 
 ```bash
-claude mcp add nvme -- sudo /path/to/nvme-cli/scripts/mcp/nvme-mcp
+claude mcp add nvme -- /path/to/nvme-cli/scripts/mcp/nvme-mcp
 ```
 
 nvme-mcp uses the `nvme` binary in `PATH`. Use `--nvme` to select another
 binary, for example one from your build directory:
 
 ```bash
-claude mcp add nvme -- sudo /path/to/nvme-cli/scripts/mcp/nvme-mcp \
+claude mcp add nvme -- /path/to/nvme-cli/scripts/mcp/nvme-mcp \
     --nvme /path/to/nvme-cli/.build/nvme
 ```
 
 By default, nvme-mcp only reads. Add `--allow-iopolicy` to also offer the
-tools that change the I/O policy of a subsystem:
+tools that change the I/O policy of a subsystem. These tools need root, so run
+nvme-mcp with `sudo`. With `sudo`, `nvme_watch` also gets the kernel log:
 
 ```bash
 claude mcp add nvme -- sudo /path/to/nvme-cli/scripts/mcp/nvme-mcp \
