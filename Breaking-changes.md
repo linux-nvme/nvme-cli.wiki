@@ -206,6 +206,10 @@ nvme-cli 3.0 has many breaking changes. [Migrating from nvme-cli 2.x to
   Use `-v` to get the old output.
 - `nvme resv report` uses the names of the NVM Express Base Specification
   2.4: `regctl` is now `regstrnt` in the output and in the JSON keys.
+- The default JSON output format version is 2. In 2.x, it was 1. This
+  changes `nvme list -v -o json`: each namespace lists its paths, instead of
+  each controller listing its namespaces. Use `--output-format-version=1` for
+  the old layout. See [Using nvme-cli in scripts](Using-nvme-cli-in-scripts).
 - `--dump-config` is removed from `connect`, `discover` and `connect-all`.
 - The `pdc-enabled` build option is removed. Use `--persistent` or
   `persistent =` in `nvme-fabrics.conf`.

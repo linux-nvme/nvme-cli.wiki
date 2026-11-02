@@ -130,8 +130,9 @@ nvme disconnect --nqn=nqn.2024-01.com.example:storage.vol1
 ```
 
 `nvme disconnect-all` disconnects only the controllers without an owner in
-the ownership registry. A controller that nvme-discoverd or nvme-stas manages
-has an owner. Because of this, `disconnect-all` does not remove it.
+the [ownership registry](NVMe-oF-Ownership-Registry-and-Exclusion-List). A
+controller that nvme-discoverd or nvme-stas manages has an owner. Because of
+this, `disconnect-all` does not remove it.
 
 ## Options you may need
 

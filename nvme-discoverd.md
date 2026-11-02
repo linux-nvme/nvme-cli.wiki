@@ -163,6 +163,9 @@ for that.
 - [How to set up NVMe-oF autoconnect](How-to-set-up-NVMe-oF-autoconnect)
 - [NVMe-oF Persistent Discovery Controllers
   (PDC)](NVMe-oF-Persistent-Discovery-Controllers)
+- [Booting from NVMe-oF with NBFT](Booting-from-NVMe-oF-with-NBFT)
+- [NVMe-oF ownership registry and exclusion
+  list](NVMe-oF-Ownership-Registry-and-Exclusion-List)
 - [nvme-stas](https://github.com/linux-nvme/nvme-stas)
 - [nvme-discoverd's own
   README](https://github.com/linux-nvme/nvme-cli/blob/master/discoverd/README.md),

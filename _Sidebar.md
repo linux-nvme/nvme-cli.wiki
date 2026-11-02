@@ -1,7 +1,10 @@
 **[Home](Home)**
 
 **Getting Started**
+* [Getting started](Getting-started)
 * [Building nvme-cli](Building-from-Source)
+* [Global options and nvme-cli.conf](Global-options)
+* [Using nvme-cli in scripts](Using-nvme-cli-in-scripts)
 
 **Connecting to NVMe-oF Targets**
 * [How to connect to a target](How-to-connect-to-a-target)
@@ -14,6 +17,8 @@
 * [NVMe-oF Persistent Discovery Controllers (PDC)](NVMe-oF-Persistent-Discovery-Controllers)
 * [NVMe-oF Multipath and ANA](NVMe-oF-Multipath-and-ANA)
 * [nvme-discoverd](nvme-discoverd)
+* [Ownership registry and exclusion list](NVMe-oF-Ownership-Registry-and-Exclusion-List)
+* [Booting from NVMe-oF with NBFT](Booting-from-NVMe-oF-with-NBFT)
 
 **Security & Encryption**
 * [The `nvme keys` Plugin](nvme-keys-Plugin)
