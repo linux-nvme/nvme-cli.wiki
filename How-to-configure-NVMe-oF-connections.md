@@ -157,6 +157,36 @@ kxchap-ctrl-secret = DHHC-1:00:...              # bidirectional auth
 controller         = transport=tcp;traddr=10.0.0.9;trsvcid=4420
 ```
 
+Since nvme-cli 3.2, `tls-key` does not have to contain the key itself. With
+`tls-key-source = systemd-creds`, `tls-key` is the name of a systemd
+credential, and [nvme-keysd](nvme-keysd) loads the key into the keyring.
+
+### Secrets for discovered subsystems
+
+Since nvme-cli 3.2, a controller found through discovery can get its own
+KX-HMAC-CHAP secrets. `nvme connect-all` and nvme-discoverd take
+`kxchap-secret` and `kxchap-ctrl-secret` from the endpoint section with the
+same NQN: a `[Subsystem]` section for an I/O controller, a `[Discovery
+Controller]` section for a Discovery Controller. Such a section does not need
+a `controller =` line. The addresses come from discovery:
+
+```ini
+[Discovery Controller]
+nqn        = nqn.2014-08.org.nvmexpress.discovery
+controller = transport=tcp;traddr=10.0.0.5;trsvcid=8009
+
+[Subsystem]
+nqn                = nqn.2024-01.com.example:secure.vol1
+kxchap-secret      = DHHC-1:00:...
+kxchap-ctrl-secret = DHHC-1:00:...
+```
+
+The section must be in the same file as the Discovery Controller that reported
+the controller. Two sections with the same NQN in one file that set different
+secrets are rejected. Without such a section, `nvme connect-all` uses the
+`kxchap-secret` of the Discovery Controller. nvme-discoverd uses the defaults
+of the file. See `nvme-fabrics.conf(5)` for the details.
+
 See [How to set up inband authentication](How-to-set-up-inband-authentication)
 and [How to set up TLS for NVMe-TCP](How-to-set-up-TLS-for-NVMe‐TCP) for how to
 generate these values; both pages' "saving the configuration" sections use `nvme

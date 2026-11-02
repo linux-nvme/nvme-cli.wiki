@@ -15,7 +15,7 @@ Which one is built depends on the release:
 | Release | udev/systemd autoconnect | nvme-discoverd |
 |---|---|---|
 | 3.0, 3.1 | Built by default. | Not built by default. |
-| 3.2 (unreleased) | Built only when nvme-discoverd is not built. | Built by default when libsystemd 253 or later is available. |
+| 3.2 | Built only when nvme-discoverd is not built. | Built by default when libsystemd 253 or later is available. |
 
 `-Dnvmf-autoconnect=enabled` installs both. Do not rely on both at once in 3.0
 and 3.1, because they overlap. Since 3.2, `nvmf-autoconnect.service` and the FC

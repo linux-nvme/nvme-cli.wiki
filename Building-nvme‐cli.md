@@ -18,6 +18,10 @@ $ meson compile -C .build
 Since nvme-cli 3.x, libnvme is part of the nvme-cli source tree. You do not need
 to build or install it separately first, unlike in nvme-cli 2.x.
 
+Since nvme-cli 3.2, nvme-cli also builds and runs on FreeBSD. PCIe devices
+work through the nvme(4) driver. NVMe-oF, NVMe-MI, nvme-discoverd and `nvme
+top` are not available there yet.
+
 By default this installs under `/usr/local`. To install into the paths a Linux
 distribution normally uses instead:
 
@@ -39,6 +43,7 @@ optional libraries unlock extra features. Each is auto-detected by default; pass
 | `libdbus` | NVMe-MI endpoint discovery (disabled by default) |
 | `liburing` | Get-log-page via io_uring (disabled by default) |
 | `python` | Python bindings for libnvme |
+| `libarchive` | Log archives of the WDC, SanDisk, Micron, Samsung and Solidigm plugins (since 3.2). Without it, these subcommands fail with an error. |
 
 For the full option list, including meson's own built-in options, run:
 
@@ -88,7 +93,7 @@ binaries are available on the
   commit. It is updated on every push to master.
   Direct link:
   [nvme-cli-latest-x86_64](https://github.com/linux-nvme/nvme-cli/releases/download/nightly/nvme-cli-latest-x86_64).
-- Releases after v3.1: each release has static Linux and Windows binaries
+- Since v3.2: each release has a static Linux binary and a Windows binary
   attached.
 
 ## Per-distribution setup

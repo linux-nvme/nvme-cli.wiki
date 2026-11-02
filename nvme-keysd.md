@@ -6,10 +6,10 @@ server (KMS) over KMIP. Because of this, the keys do not appear in plain text in
 `nvme-fabrics.conf`. The kernel finds the key in the keyring when `nvme connect`
 or nvme-discoverd connects with TLS.
 
-nvme-keysd is a **technology preview**. It is disabled by default. Build with
-`-Dnvme-keysd=enabled` to try it. It requires the `fabrics` build option,
-OpenSSL, libkeyutils and libsystemd 257 or later. At runtime it needs systemd
-257 or later.
+nvme-keysd is new in nvme-cli 3.2. It is a **technology preview**. It is
+disabled by default. Build with `-Dnvme-keysd=enabled` to try it. It requires
+the `fabrics` build option, OpenSSL, libkeyutils and libsystemd 257 or later.
+At runtime it needs systemd 257 or later.
 
 KMIP support is in the `nvme-keysd-kmip` helper. The `kmip` build option
 controls it. Its default is `auto`, so the helper is built whenever nvme-keysd
@@ -245,6 +245,10 @@ mistake. Use `nvme keys revoke` to remove a key by hand.
 nvme-keysd has its own optional file, `/etc/nvme/nvme-keysd.conf`. The
 `[Global]` section holds the daemon's settings. The `[kmip:<name>]` sections
 describe the KMSes (see [Setup](#setup)).
+
+`meson install` does not install this file. It installs a commented
+`nvme-keysd.conf.sample` instead. Copy it to `nvme-keysd.conf` to change a
+setting.
 
 ```ini
 [Global]

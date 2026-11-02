@@ -102,15 +102,16 @@ take the same `--persistent` option:
 | `--persistent=force` | **force** -- persist regardless of what EPCSD reports, for a target whose self-reported EPCSD cannot be trusted. |
 | `--persistent=no` | **no** -- never persist. Use this to opt out of the default. |
 
-The default changed in nvme-cli 3.2 (unreleased). Since then, a DC stays
+The default changed in nvme-cli 3.2. Since then, a DC stays
 connected wherever the target reports EPCSD, without any option. Targets
 without EPCSD are not affected. `nvme config create --discovery` and converted
 `discovery.conf` lines now write `persistent = auto`. Use `--persistent=no` to
 get the old behavior.
 
 Because the value is optional, it must be attached directly to the option:
-`--persistent=force`. `--persistent force` as two separate arguments silently
-drops "force" and falls back to bare `--persistent` (auto), with no error.
+`--persistent=force`. Since nvme-cli 3.2, `--persistent force` as two separate
+arguments fails: "force" is an extra argument, which is an error. In 3.0 and
+3.1, it silently dropped "force" and fell back to bare `--persistent` (auto).
 Always use the `=` form when you mean anything other than auto.
 
 `nvme discover` and `nvme connect-all` also accept the short form, attached:
@@ -284,10 +285,13 @@ does one thing the udev path does not: a DC whose EPCSD came back 0 is
 disconnected right after its log page is read. Per spec, such a DC shall not
 support Keep Alive or Asynchronous Events, so there is nothing to wait on.
 Instead, nvme-discoverd reconnects and re-checks it on a timer,
-`epcsd-poll-interval-minutes` in `nvme-discoverd.conf`, default 15 minutes. A
-DC with EPCSD=1 is never polled this way; it just stays connected and waits
-for its AEN. Since nvme-cli 3.1, nvme-discoverd honors `persistent = force`. A
-DC with this setting stays connected even if it reports EPCSD=0. A DC with
+`epcsd-poll-interval-minutes` in the `[Discovery]` section of
+`nvme-discoverd.conf`, default 15 minutes. In 3.0 and 3.1, this key is in
+`[Global]`. A DC with EPCSD=1 is never polled this way; it just stays
+connected and waits for its AEN. Since nvme-cli 3.1, nvme-discoverd honors
+`persistent = force`. A DC with this setting stays connected even if it
+reports EPCSD=0. Since 3.2, nvme-discoverd connects a DC with a Keep Alive
+timeout of 30 seconds, or the configured `keep-alive-tmo`. A DC with
 `persistent = no` connects without a Keep Alive timeout.
 
 **nvme-stas** is the third option. It is a separate project, not part of
@@ -404,7 +408,7 @@ In nvme-cli 3.0 and 3.1, PDC is opt-in. You decide which DCs persist, either
 with `--persistent` on the command line or `persistent =` in
 `nvme-fabrics.conf`.
 
-Since nvme-cli 3.2 (unreleased), `auto` is the default. A DC persists without
+Since nvme-cli 3.2, `auto` is the default. A DC persists without
 any configuration, if the target reports EPCSD. A target without EPCSD still
 gets no PDC, unless you set `persistent = force` for it. This was requested in
 <https://github.com/linux-nvme/nvme-cli/issues/3112>.

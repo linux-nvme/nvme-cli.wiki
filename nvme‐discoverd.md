@@ -11,7 +11,7 @@ or drops. It has no role on a host with only local (PCIe) NVMe. It is needed
 only for NVMe over Fabrics. It is currently a **technology preview**. It
 requires the `fabrics` build option and libsystemd 253 or later.
 
-Since nvme-cli 3.2 (unreleased), nvme-discoverd is built by default when
+Since nvme-cli 3.2, nvme-discoverd is built by default when
 libsystemd 253 or later is available. In 3.0 and 3.1, it is disabled by
 default. Build with `-Dnvme-discoverd=enabled` to try it there. The daemon
 only runs when you enable it:
@@ -62,6 +62,11 @@ connect/disconnect ordering bugs. The cost is that it does not implement
 TP8010 Fabric Zoning. That is where a Centralized Discovery Controller tells
 the host a subsystem should be disconnected.
 
+Since nvme-cli 3.2, nvme-discoverd releases a controller it no longer wants.
+Examples are a controller removed from the configuration or from the DLP of a
+DC, or one that the exclusion list now matches. nvme-discoverd clears the owner
+in the registry and leaves the connection up.
+
 [nvme-stas](https://github.com/linux-nvme/nvme-stas) is a separate project. It
 does implement that stateful reconciliation. It also implements TP8009
 zeroconf (mDNS) discovery. It does this through its own daemons, stafd and
@@ -71,7 +76,7 @@ exclusion list. Neither one touches a connection the other one owns.
 
 ## mDNS discovery (TP8009)
 
-Since nvme-cli 3.2 (unreleased), nvme-discoverd can find Discovery Controllers
+Since nvme-cli 3.2, nvme-discoverd can find Discovery Controllers
 through mDNS. This is opt-in. It needs:
 
 - nvme-discoverd built with the `mdns` meson option. This option needs
@@ -87,6 +92,43 @@ zeroconf = true
 ```
 
 nvme-discoverd re-reads this setting on `SIGHUP`.
+
+## Configuration
+
+nvme-discoverd reads its own settings from `/etc/nvme/nvme-discoverd.conf`.
+This file is optional. Without it, every setting keeps its default. Since
+nvme-cli 3.2, `meson install` does not install this file. It installs a
+commented `nvme-discoverd.conf.sample` instead. Copy it to
+`nvme-discoverd.conf` to change a setting:
+
+```ini
+[Global]
+nbft = true
+debug-level = info
+
+[Discovery]
+epcsd-poll-interval-minutes = 15
+fc-kickstart-interval-minutes = 0
+dc-giveup-timeout = 72hours
+zeroconf = false
+```
+
+In 3.0 and 3.1, `epcsd-poll-interval-minutes`, `fc-kickstart-interval-minutes`
+and `dc-giveup-timeout` are in `[Global]`. Since 3.2, nvme-discoverd ignores
+them in `[Global]` and logs an "unknown key" warning. Move them to
+`[Discovery]` when you update. See `nvme-discoverd(8)` for the meaning of each
+key.
+
+The connections themselves come from `nvme-fabrics.conf`. See [How to
+configure NVMe-oF connections](How-to-configure-NVMe-oF-connections).
+
+## File systems on NVMe-oF namespaces
+
+Mount a file system on an NVMe-oF namespace with the `_netdev` option in
+`/etc/fstab`. Since nvme-cli 3.2, nvme-discoverd disconnects a controller at
+shutdown only after the `_netdev` file systems are unmounted. Without
+`_netdev`, the controller can be disconnected while the file system is still
+mounted.
 
 ## Working with the legacy autoconnect
 
