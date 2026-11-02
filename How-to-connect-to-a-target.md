@@ -1,43 +1,203 @@
-# Connect (IPv4)
-## TCP (IPv4)
+# How to connect to a target
 
-### Example
+This page shows how to connect a host to an NVMe over Fabrics (NVMe-oF)
+target with nvme-cli 3.x. It covers TCP and RDMA. For Fibre Channel, see [How
+to connect over Fibre Channel](How-to-connect-over-Fibre-Channel).
 
-Connect to target via `eth0` to remote target `192.168.1.10` on port `4420`.
+All commands on this page need root.
 
+## Before you start
 
-```shell
-$ nvme connect -t tcp -a 192.168.1.10 -s 4420 --host-iface=eth0 -n nqn.io-1 --hostnqn nqn.2014-08.com.example:nvme.1
+You need:
+
+- The address of the target, for example `192.168.1.10`.
+- The transport: `tcp` or `rdma`.
+- The host NQN. This is the identity of the host. The target uses it to
+  decide which subsystems the host may see.
+
+Load the kernel module of the transport:
+
+```bash
+modprobe nvme-tcp      # or: modprobe nvme-rdma
 ```
 
-# Connect (IPv6)
-## RDMA (IPv6)
-nvme connect arguments that may need IPv6 considerations. A scoped address
-suffixes the IP address with "%<host-iface>".
+nvme-cli reads the host NQN from `/etc/nvme/hostnqn` and the host ID from
+`/etc/nvme/hostid`. A distribution package usually creates these files. If
+they are missing, create them:
 
-```shell
-[ --traddr=, -a ] --- transport address. Use scoped address for RDMA over IPv6, e.g. fe80::020c:caff:fe12:2a0c%enp129s0f0np0
-[ --host-iface=, -f ] --- host interface (for tcp transport only. Do not use for RDMA over IPv6)
-[ --host-traddr=, -w ] --- host traddr (e.g. FC WWN's). Do not use for RDMA over IPv6
+```bash
+nvme gen-hostnqn > /etc/nvme/hostnqn
 ```
 
-### Example
-```shell
-$ nvme connect -t rdma -s 4420 -a fe80::020c:caff:fe12:2a0c%enp129s0f0np0 -i 2 -n nqn.2014-08.com.example:nvme.1
+Since nvme-cli 3.1, `nvme gen-hostnqn` must run as root.
+
+Give the host NQN to the administrator of the target. The target must allow
+this NQN.
+
+## Step 1: Discover the subsystems
+
+A Discovery Controller lists the subsystems that the host may connect to.
+Ask it with `nvme discover`:
+
+```bash
+nvme discover --transport=tcp --traddr=192.168.1.10
 ```
 
-## TCP (IPv6)
+Without `--trsvcid`, nvme-cli uses port 8009 for a TCP Discovery Controller
+and port 4420 for RDMA.
 
-Scoped addresses (i.e. addr%iface) as defined in
-[RFC4007](https://datatracker.ietf.org/doc/html/rfc4007) are only specified for
-IPv6. It is not supported for IPv4. That is why the option -f was added for TCP
-transport. This allows specifying an interface for IPv4. The -f option can also
-be used for IPv6, or a scoped IPv6 address can be used instead of the -f option.
+The output has one entry for each subsystem port. Each entry shows the
+transport (`trtype`), the address (`traddr`), the port (`trsvcid`) and the
+NQN of the subsystem (`subnqn`):
 
-The -w option is used to specify a different source address of a TCP socket. It
-is not used to specify the interface. Interfaces can have more than one IP
-address assigned to them. There is a primary IP address, which is used by
-default when making a connection. There may also be secondary addresses assigned
-to an interface, and if a user wants to use one of those secondary addresses as
-the source address of the connection, then they must tell the kernel with the -w
-option.
+```
+=====Discovery Log Entry 1======
+trtype  : tcp
+adrfam  : ipv4
+subtype : nvme subsystem
+treq    : not specified, sq flow control disable supported
+portid  : 2
+trsvcid : 8009
+subnqn  : nqn.2024-01.com.example:storage.vol1
+traddr  : 192.168.1.10
+eflags  : none
+sectype : none
+```
+
+The Linux target (nvmet) lists only the subsystems of the port that received
+the discovery request. In this example, this is port 8009. `nvme connect-all`
+then connects the subsystem on port 8009 too.
+
+Since nvme-cli 3.2, `nvme discover` keeps the connection to the Discovery
+Controller when the target supports it. See [NVMe-oF Persistent Discovery
+Controllers](NVMe-oF-Persistent-Discovery-Controllers). Use `--persistent=no`
+to disconnect it after the discovery.
+
+## Step 2: Connect
+
+There are two ways to connect.
+
+**Connect to everything the Discovery Controller lists.** `nvme connect-all`
+discovers and connects in one step:
+
+```bash
+nvme connect-all --transport=tcp --traddr=192.168.1.10
+```
+
+**Connect to one subsystem.** Use the values from the discovery output:
+
+```bash
+nvme connect --transport=tcp --traddr=192.168.1.10 --trsvcid=4420 \
+    --nqn=nqn.2024-01.com.example:storage.vol1
+```
+
+Without `--trsvcid`, `nvme connect` uses port 4420.
+
+To connect to a Discovery Controller with a unique NQN, add `--discovery`
+(since 3.2). Without this option, the kernel treats such a controller as an
+I/O controller.
+
+## Step 3: Check the connection
+
+```bash
+nvme list-subsys
+nvme list
+```
+
+`nvme list-subsys` shows each subsystem with its controllers and their state.
+A working controller has the state `live`. `nvme list` shows the namespaces.
+They are block devices, for example `/dev/nvme1n1`.
+
+Do not use the `/dev/nvmeXnY` names in scripts or in `/etc/fstab`. They can
+change after a reboot or a reconnect. Use the names in `/dev/disk/by-id/`
+instead. See the [FAQ](FAQ).
+
+If you mount a file system from an NVMe-oF namespace, add the `_netdev`
+option in `/etc/fstab`.
+
+## Step 4: Disconnect
+
+Disconnect one controller by its name:
+
+```bash
+nvme disconnect --device=nvme1
+```
+
+Disconnect all controllers of a subsystem:
+
+```bash
+nvme disconnect --nqn=nqn.2024-01.com.example:storage.vol1
+```
+
+`nvme disconnect-all` disconnects only the controllers without an owner in
+the ownership registry. A controller that nvme-discoverd or nvme-stas manages
+has an owner. Because of this, `disconnect-all` does not remove it.
+
+## Options you may need
+
+| Option | Use |
+|---|---|
+| `--trsvcid=<port>` | The port, if the target does not use the default. |
+| `--hostnqn=<nqn>`, `--hostid=<id>` | Use another host identity than the one in `/etc/nvme/`. |
+| `--host-iface=<iface>` | Connect through this network interface. TCP only. |
+| `--host-traddr=<addr>` | Use this source address. |
+| `--nr-io-queues=<n>` | The number of I/O queues. |
+| `--ctrl-loss-tmo=<s>` | How long the kernel tries to reconnect a lost controller. |
+| `--tls` | Use TLS. TCP only. See [How to set up TLS for NVMe over TCP](How-to-set-up-TLS-for-NVMe-over-TCP). |
+| `--kxchap-secret=<secret>` | Use in-band authentication. See [How to set up inband authentication](How-to-set-up-inband-authentication). |
+
+Since nvme-cli 3.2, `nvme connect` over TCP without `--nr-io-queues` creates
+one I/O queue for each queue of the network interface, but not more than the
+number of online CPUs. The interface is the one of `--host-iface`, or else
+the one of the route to the target. If the interface has only one queue, or
+nvme-cli cannot read the number of queues, the kernel default applies.
+
+Since nvme-cli 3.2, every long option needs its full name, for example
+`--nqn`, not `--nq`. See [Breaking changes](Breaking-changes).
+
+## IPv6
+
+Give an IPv6 address as it is:
+
+```bash
+nvme connect --transport=tcp --traddr=2001:db8::10 \
+    --nqn=nqn.2024-01.com.example:storage.vol1
+```
+
+A link-local address (`fe80::...`) is valid only on one link. Add the
+interface to the address as a scope, as defined in
+[RFC 4007](https://datatracker.ietf.org/doc/html/rfc4007):
+
+```bash
+nvme connect --transport=rdma --traddr=fe80::20c:caff:fe12:2a0c%enp129s0f0np0 \
+    --nqn=nqn.2024-01.com.example:storage.vol1
+```
+
+For TCP, you can use `--host-iface` instead of the scope. For RDMA, use the
+scope. RDMA does not support `--host-iface`. Do not use `--host-traddr` with
+RDMA over IPv6.
+
+Since nvme-cli 3.2, `nvme discover` and `nvme connect-all` add the scope of
+the Discovery Controller to the link-local addresses in its discovery log
+page. In 3.0 and 3.1, these addresses had no scope. On a host with more than
+one link, the connection could then use the wrong link.
+
+See [Using the host-traddr and host-iface
+options](Using-the-host-traddr-and-host-iface-options) for the details of
+`--host-iface` and `--host-traddr`.
+
+## Make the connection permanent
+
+The commands on this page connect until the next reboot. To connect at every
+boot, write the connection into `/etc/nvme/nvme-fabrics.conf`, then let the
+autoconnect connect it:
+
+- [How to configure NVMe-oF connections](How-to-configure-NVMe-oF-connections)
+- [How to set up NVMe-oF autoconnect](How-to-set-up-NVMe-oF-autoconnect)
+
+## See also
+
+- [NVMe-oF Multipath and ANA](NVMe-oF-Multipath-and-ANA)
+- [Troubleshooting](Troubleshooting)
+- `nvme-discover(1)`, `nvme-connect(1)`, `nvme-connect-all(1)`,
+  `nvme-disconnect(1)`
