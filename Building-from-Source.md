@@ -1,11 +1,10 @@
 # Building nvme-cli
 
-nvme-cli uses meson as its build system. This page covers the common path and
-per-distro dependency packages. The full reference — install paths, debug and
-sanitizer builds, plugin selection, the Windows build, distro packaging — lives
-in
+nvme-cli uses meson as its build system. This page covers the common build and
+the dependency packages of some distributions. The full reference is
 [`Documentation/BUILDING.md`](https://github.com/linux-nvme/nvme-cli/blob/master/Documentation/BUILDING.md)
-in the source tree.
+in the source tree. It covers the install paths, debug and sanitizer builds,
+the selection of plugins, the Windows build and distribution packaging.
 
 ## Quick start
 

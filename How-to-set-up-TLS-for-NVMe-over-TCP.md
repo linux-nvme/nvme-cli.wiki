@@ -71,7 +71,7 @@ nvme-keysd, the keys are not stored in plain text on disk.
 > names; the 2.x names are noted alongside them and still work today as
 > deprecated aliases that print a warning on stderr, but may be removed in a
 > future release. One exception: `nvme check-tls-key --insert` has no
-> equivalent under `nvme keys check-tls-psk` -- use `nvme keys insert-tls-psk`
+> equivalent under `nvme keys check-tls-psk`. Use `nvme keys insert-tls-psk`
 > instead (see below).
 
 #### Creating a New Key
@@ -89,9 +89,9 @@ appends the derived TLS PSK to the keyfile (`/etc/nvme/tls-keys`).
 
 ### Inserting an Existing Key
 
-`nvme check-tls-key --insert` in nvme-cli 2.x; 3.0 split checking and inserting
-into separate commands, so this is now `nvme keys insert-tls-psk` (which
-always inserts -- there is no `--insert` flag to leave out):
+In nvme-cli 2.x, this was `nvme check-tls-key --insert`. nvme-cli 3.0 split
+checking and inserting into two commands. Use `nvme keys insert-tls-psk`. It
+always inserts the key, so it has no `--insert` option:
 
 ```bash
 nvme keys insert-tls-psk \

@@ -135,8 +135,9 @@ These commands did not rename, but behave differently in 3.0:
   ownership registry. A controller owned by another orchestrator is left alone.
 
 - **`config.json`/`discovery.conf`**: replaced by the INI file
-  `nvme-fabrics.conf`. The first `nvme connect`, `connect-all`, or `discover`
-  call converts an existing legacy file automatically. See
+  `nvme-fabrics.conf`. The first command that reads the configuration, for
+  example `nvme connect-all` without options, converts an existing legacy
+  file automatically. See
   [How to configure NVMe-oF connections](How-to-configure-NVMe-oF-connections).
 
 ## libnvme

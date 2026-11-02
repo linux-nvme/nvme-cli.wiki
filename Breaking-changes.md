@@ -197,7 +197,8 @@ nvme-cli 3.0 has many breaking changes. [Migrating from nvme-cli 2.x to
 - The key commands moved into the `nvme keys` plugin. DH-HMAC-CHAP is now
   called KX-HMAC-CHAP. The output of several key commands changed.
 - `nvme-fabrics.conf` replaces `config.json` and `discovery.conf`. The first
-  fabrics command converts an old file. `nvme config convert` does it
+  command that reads the configuration, for example `nvme connect-all`
+  without options, converts an old file. `nvme config convert` does it
   explicitly.
 - `nvme disconnect-all` disconnects only controllers without an owner in the
   ownership registry.

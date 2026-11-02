@@ -64,9 +64,9 @@ insert one you already have.
 
 ### `nvme keys gen-tls-psk`
 
-Generates a new configured PSK from random secret material, and (with
-`--insert`) derives the retained PSK and then the TLS PSK from it, storing
-the TLS PSK -- the one the kernel actually uses -- in the keyring:
+Generates a new configured PSK from random data. With `--insert`, it also
+derives the retained PSK and then the TLS PSK from it. It stores the TLS PSK in
+the keyring. The kernel uses this key:
 
 ```bash
 nvme keys gen-tls-psk --hostnqn <host-nqn> --subsysnqn <subsys-nqn> \
@@ -112,9 +112,9 @@ This command always inserts. There is no `--insert` flag, unlike
 
 ### `nvme keys check-tls-psk`
 
-Checks that a string is a valid configured PSK, and -- if `--subsysnqn` is
-given -- whether the TLS PSK derived from it is already loaded in the
-keyring. Like other `check-*` commands, add `-v`/`--verbose` to print the
+Checks that a string is a valid configured PSK. With `--subsysnqn`, it also
+checks whether the TLS PSK derived from it is already in the keyring. Like
+other `check-*` commands, add `-v`/`--verbose` to print the
 verdict; without it, only the exit status reports success or failure:
 
 ```bash

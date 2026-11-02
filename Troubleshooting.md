@@ -47,10 +47,10 @@ machine.
 
 ## `nvme ns create` (and other `nvme ns` commands) print nothing on success
 
-This is a behavior change in nvme-cli 3.0, not a bug: `nvme ns create`, `nvme ns
-delete`, `nvme ns attach`, and `nvme ns detach` — and their deprecated top-level
-aliases `create-ns`, `delete-ns`, `attach-ns`, `detach-ns` — no longer print a
-confirmation message by default.
+This is a behavior change in nvme-cli 3.0, not a bug. `nvme ns create`, `nvme
+ns delete`, `nvme ns attach` and `nvme ns detach` no longer print a
+confirmation message by default. The same is true for the deprecated aliases
+`create-ns`, `delete-ns`, `attach-ns` and `detach-ns`.
 
 nvme-cli 1.x/2.x printed, e.g.:
 
@@ -66,7 +66,7 @@ $ nvme ns create /dev/nvme0 -s 223741251 -c 223741251 -f 0
 $
 ```
 
-The namespace **is** still created — only the success message moved. Check `$?`
+The namespace **is** still created. Only the success message is gone. Check `$?`
 for the exit code, or run `nvme ns list /dev/nvme0` (or `nvme id ctrl`) to see
 the assigned nsid.
 
@@ -133,9 +133,9 @@ $ nvme keys check-kxchap-secret -v --keydata DHHC-1:01:ia6zGodOr4SEG0Zzaw398rpY0
 Secret is valid (HMAC 1, length 32, CRC ...)
 ```
 
-A key that fails validation still prints its error to stderr and exits
-non-zero either way -- only the success-path verdict line is gated behind
-`--verbose`. See [The `nvme keys` Plugin](nvme-keys-Plugin).
+A key that fails the check always prints its error to stderr and exits with
+a non-zero status. Only the message on success needs `--verbose`. See [The
+`nvme keys` Plugin](nvme-keys-Plugin).
 
 ## Ensuring correct shutdown ordering for NVMe/TCP mounted filesystems
 

@@ -3,13 +3,12 @@
 When connecting to an NVMe-oF target, three parameters are relevant to address
 and interface selection:
 
-- `--traddr` (`-a`): specifies the **target transport address** — the
-  destination address of the controller to connect to
-- `--host-traddr` (`-w`): specifies the **host transport address** — the local
-  address to originate the connection from
-- `--host-iface` (`-f`): specifies the **host network interface** by name —
-  forces the connection to a specific interface regardless of what the routing
-  table would choose
+- `--traddr` (`-a`): the **target transport address**. This is the address
+  of the controller to connect to.
+- `--host-traddr` (`-w`): the **host transport address**. This is the local
+  address that the connection starts from.
+- `--host-iface` (`-f`): the **host network interface**, by name. The
+  connection uses this interface, whatever the routing table would choose.
 
 Their meaning and necessity depend on the transport. The sections below cover
 TCP, RDMA, and Fibre Channel.
@@ -127,9 +126,8 @@ rejected.
 
 Optional for RDMA. When specified, it is passed as the source address to
 `rdma_resolve_addr()`. The RDMA CM uses this address both to set the source
-address of the connection **and** to identify which RDMA device to use — in the
-RDMA model, interface/device selection is address-based, not
-interface-name-based.
+address of the connection **and** to select the RDMA device. RDMA selects the
+device by address, not by interface name.
 
 Use this when:
 - Multiple RDMA HCAs are present and you need to control which one is used
@@ -140,14 +138,14 @@ Use this when:
 nvme connect -t rdma -a 192.168.2.10 -s 4420 --host-traddr=192.168.2.100 -n <nqn>
 ```
 
-> **Note:** Unlike TCP, there is no separation between source address and
-> interface selection for RDMA — `--host-traddr` controls both simultaneously.
+> **Note:** Unlike TCP, RDMA does not separate the source address from the
+> interface selection. `--host-traddr` controls both.
 
 ---
 
 ## Fibre Channel
 
-### `--host-traddr` — **mandatory**
+### `--host-traddr` (mandatory)
 
 For Fibre Channel, `--host-traddr` is **required**. It specifies the local FC
 port (Node Name and Port Name) that the connection should originate from. The

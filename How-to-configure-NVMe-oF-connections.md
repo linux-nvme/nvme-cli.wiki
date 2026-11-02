@@ -1,69 +1,65 @@
 # How to configure NVMe-oF connections (nvme-fabrics.conf)
 
-nvme-cli 3.0 introduced an INI-format configuration file, `nvme-fabrics.conf`,
-that tells `nvme connect-all` and `nvme discover` which controllers to connect
-to and with what parameters. It replaces the old `config.json` (JSON) and
-`discovery.conf` (argv-style) files from nvme-cli 2.x -- see
-[Migrating from `config.json` / `discovery.conf`](#migrating-from-configjson--discoveryconf)
-below if you're coming from those.
+Since nvme-cli 3.0, the NVMe-oF connections of a host are in an INI file,
+`nvme-fabrics.conf`. It tells `nvme connect-all`, the autoconnect and
+nvme-discoverd which controllers to connect, and with which parameters. It
+replaces `config.json` and `discovery.conf` of nvme-cli 2.x. If you come from
+2.x, see [Migrating from config.json and
+discovery.conf](#migrating-from-configjson-and-discoveryconf) below.
 
-This page is a practical walkthrough. For the full format specification
-(precedence rules, validation tiers, the host-identity model) see
+This page is a practical guide. The full format, with the precedence rules,
+the validation and the host identity model, is in
 [`CONFIG.md`](https://github.com/linux-nvme/nvme-cli/blob/master/libnvme/design/CONFIG.md)
-If you're adding a *new key* to the format itself (i.e. contributing to
-nvme-cli), see
-[How to add a new INI configuration parameter](How-to-add-a-new-INI-configuration-parameter)
-instead.
+and `nvme-fabrics.conf(5)`. To add a new key to the format, see [How to add a
+new INI configuration
+parameter](How-to-add-a-new-INI-configuration-parameter).
 
 ## File location
 
-The default file is `/etc/nvme/nvme-fabrics.conf`, with an optional drop-in
-directory `/etc/nvme/nvme-fabrics.conf.d/*.conf` alongside it -- the same
-`foo.conf` + `foo.conf.d/` layout systemd uses. Both are optional and read
-independently; an absent file (or absent directory) is just treated as empty,
-not an error.
+The default file is `/etc/nvme/nvme-fabrics.conf`. Drop-in files go into the
+directory `/etc/nvme/nvme-fabrics.conf.d/` and end with `.conf`. This is the
+same layout that systemd uses. Both are optional. A missing file or directory
+is the same as an empty one. It is not an error.
 
 ```
 /etc/nvme/
-    nvme-fabrics.conf       # main file: per-type defaults (+ connections)
-    nvme-fabrics.conf.d/    # optional drop-ins, one persona per file
+    nvme-fabrics.conf       # main file: defaults by type (and connections)
+    nvme-fabrics.conf.d/    # optional drop-in files, one host identity each
         prod-fabric.conf
         lab-fabric.conf
 ```
 
-`--config FILE` (on `nvme connect`, `nvme connect-all`, `nvme discover`, and the
-`nvme config` subcommands below) points at a different main file; its drop-in
-directory is always `<FILE>.d/`, derived automatically.
+`--config FILE` selects another main file. `nvme connect`, `nvme connect-all`,
+`nvme discover` and the `nvme config` commands accept it. The drop-in
+directory is then `FILE.d/`.
 
 ## Sections
 
-A connection is described by an optional `[Host]` block plus one or more
-endpoint sections:
+A connection is an optional `[Host]` section and one or more endpoint
+sections:
 
-- **`[Host]`** -- the host identity (`hostnqn`, `hostid`, `hostsymname`, and any
-  credentials shared by every connection in the file). Omit it entirely to
-  connect as the system default identity (`/etc/nvme/hostnqn` /
-  `/etc/nvme/hostid`). At most one per file.
-- **`[Discovery Controller]`** -- a Discovery Controller to connect to.
-  Repeatable -- one section per DC.
-- **`[Subsystem]`** -- an I/O subsystem to connect to, named by `nqn =`.
-  Repeatable -- one section per subsystem.
-- **`[Discovery Controller Defaults]`** / **`[I/O Controller Defaults]`** --
-  default connection parameters (`keep-alive-tmo`, `ctrl-loss-tmo`,
-  `reconnect-delay`, digests, queue counts, ...) applied to every connection of
-  that class unless something more specific overrides them. There is no third,
-  type-agnostic defaults section -- a value that applies to both is written in
-  both.
+- **`[Host]`:** the host identity: `hostnqn`, `hostid`, `hostsymname`, and
+  credentials that all connections of the file share. Without it, the host
+  uses the default identity from `/etc/nvme/hostnqn` and `/etc/nvme/hostid`.
+  A file has at most one `[Host]` section.
+- **`[Discovery Controller]`:** a Discovery Controller to connect to. Use one
+  section for each Discovery Controller.
+- **`[Subsystem]`:** an I/O subsystem to connect to, named by `nqn =`. Use one
+  section for each subsystem.
+- **`[Discovery Controller Defaults]`** and **`[I/O Controller Defaults]`:**
+  default parameters for all connections of this type, for example
+  `keep-alive-tmo`, `ctrl-loss-tmo`, `reconnect-delay`, digests and queue
+  counts. A more specific setting overrides them. There is no defaults section
+  for both types. Write a value that applies to both into both sections.
 
-Within an endpoint section, each `controller =` line is one *path* to that
-endpoint (a `;`-separated list of `nvme connect`-style options). Repeating it
-expresses multipath. The subsystem's namespaces become reachable through every
-path listed. Most keys can be overridden per path on a `controller =` line; the
-exception is authentication/TLS parameters (see
-[Authentication and TLS](#authentication-and-tls-credentials) below), which stay
-on the section since they're bound to `(hostnqn, subsysnqn)`, not to a path.
+In an endpoint section, each `controller =` line is one path to the endpoint.
+It is a list of `nvme connect` options, separated by `;`. Several
+`controller =` lines give multipath: the namespaces of the subsystem are
+reachable through every path. A `controller =` line can override most keys for
+its path. Authentication and TLS settings are the exception. See
+[Authentication and TLS credentials](#authentication-and-tls-credentials).
 
-A minimal single-personality example:
+A simple example:
 
 ```ini
 # /etc/nvme/nvme-fabrics.conf
@@ -76,7 +72,7 @@ keep-alive-tmo = 5
 
 [Host]
 hostsymname = lab-host-01
-# hostnqn/hostid omitted -> /etc/nvme/hostnqn, /etc/nvme/hostid
+# no hostnqn or hostid: /etc/nvme/hostnqn and /etc/nvme/hostid are used
 
 [Discovery Controller]
 controller = transport=tcp;traddr=192.168.1.10;trsvcid=8009
@@ -87,17 +83,17 @@ controller = transport=tcp;traddr=192.168.1.20;trsvcid=4420
 
 [Subsystem]
 nqn           = nqn.2024-01.com.example:data.vol2
-ctrl-loss-tmo = 1800                                     # per-subsystem override
+ctrl-loss-tmo = 1800                                     # for this subsystem
 controller    = transport=tcp;traddr=192.168.1.21;trsvcid=4420
-controller    = transport=tcp;traddr=192.168.1.22;trsvcid=4420   # dual-path
+controller    = transport=tcp;traddr=192.168.1.22;trsvcid=4420   # second path
 ```
 
-## Multiple host personalities
+## Several host identities
 
-A host normally has one identity. If it needs to present *different* identities
-to different fabrics give each identity its own drop-in file under
-`nvme-fabrics.conf.d/`, opening with its own `[Host]` block that states
-`hostnqn` explicitly:
+A host usually has one identity. If it must use different identities on
+different fabrics, give each identity its own drop-in file in
+`nvme-fabrics.conf.d/`. Start the file with a `[Host]` section that sets
+`hostnqn`:
 
 ```ini
 # /etc/nvme/nvme-fabrics.conf.d/prod-fabric.conf
@@ -112,24 +108,24 @@ nqn        = nqn.2014-08.org.example:cdc.prod
 controller = transport=tcp;traddr=10.0.0.5;trsvcid=8009
 ```
 
-A `hostnqn` may only appear in one file. Reusing it across the main file and a
-drop-in (or across two drop-ins) will result in validation error.
+A `hostnqn` may appear in only one file. If the main file and a drop-in file,
+or two drop-in files, use the same `hostnqn`, the validation fails.
 
 ## Precedence
 
-A parameter resolves most-specific-first:
+The most specific value wins:
 
-**`controller =` line > endpoint section (`[Discovery Controller]` /
-`[Subsystem]`) > `[Host]` > type defaults (`*Defaults`) > kernel default**
+**`controller =` line > endpoint section (`[Discovery Controller]` or
+`[Subsystem]`) > `[Host]` > defaults by type (`... Defaults`) > kernel
+default**
 
-`[Host]` deliberately sits *above* the type defaults. A value in a persona's
-`[Host]` wins over even that file's own `*Defaults` section. Drop-ins are
-additive: a drop-in's own `*Defaults` section is a scoped overlay for that
-file's connections only, and never leaks to the top-level file or to sibling
-drop-ins.
+`[Host]` is above the defaults by type on purpose. A value in `[Host]` wins
+over the defaults sections of its own file. The defaults sections of a drop-in
+file apply only to the connections of that file. They never apply to the main
+file or to other drop-in files.
 
-To hand a parameter back to the kernel's built-in default use an **empty
-assignment**, the same idiom a systemd drop-in uses to reset a setting:
+An empty value gives a parameter back to the kernel default. systemd drop-in
+files use the same rule:
 
 ```ini
 [I/O Controller Defaults]
@@ -137,15 +133,15 @@ ctrl-loss-tmo = 450
 
 [Subsystem]
 nqn           = nqn.2024-01.com.example:data.vol3
-ctrl-loss-tmo =                          # reset: let the kernel decide
+ctrl-loss-tmo =                          # reset: the kernel decides
 controller    = transport=tcp;traddr=192.168.1.23;trsvcid=4420
 ```
 
 ## Authentication and TLS credentials
 
-KX-HMAC-CHAP (in-band authentication) and TLS (encryption) settings live on
-`[Host]` or an endpoint section -- never on a `controller =` line, since they're
-bound to the `(hostnqn, subsysnqn)` pair, not to a single path:
+KX-HMAC-CHAP (in-band authentication) and TLS settings go into `[Host]` or an
+endpoint section. They are never allowed on a `controller =` line, because
+they belong to the pair of host NQN and subsystem NQN, not to a path:
 
 ```ini
 [Subsystem]
@@ -153,9 +149,13 @@ nqn                = nqn.2024-01.com.example:secure.vol1
 tls                = true
 tls-key            = NVMeTLSkey-1:01:...
 kxchap-secret      = DHHC-1:00:...
-kxchap-ctrl-secret = DHHC-1:00:...              # bidirectional auth
+kxchap-ctrl-secret = DHHC-1:00:...              # bidirectional authentication
 controller         = transport=tcp;traddr=10.0.0.9;trsvcid=4420
 ```
+
+These secrets are in plain text. Make the file readable only by root with
+`chmod 600`. In nvme-cli 3.2, `nvme config create` writes the file with mode
+0644 again, so repeat the `chmod` after each `nvme config create`.
 
 Since nvme-cli 3.2, `tls-key` does not have to contain the key itself. With
 `tls-key-source = systemd-creds`, `tls-key` is the name of a systemd
@@ -188,51 +188,62 @@ secrets are rejected. Without such a section, `nvme connect-all` uses the
 of the file. See `nvme-fabrics.conf(5)` for the details.
 
 See [How to set up inband authentication](How-to-set-up-inband-authentication)
-and [How to set up TLS for NVMe-TCP](How-to-set-up-TLS-for-NVMe-over-TCP) for how to
-generate these values; both pages' "saving the configuration" sections use `nvme
-config create` exactly as shown below.
+and [How to set up TLS for NVMe over TCP](How-to-set-up-TLS-for-NVMe-over-TCP)
+for how to create these values.
 
-## Building a configuration with `nvme config create`
+## Create entries with `nvme config create`
 
-Rather than hand-editing the file, `nvme config create` builds one connection
-entry from command-line options and merges it into the target file:
-
-```bash
-nvme config create --transport tcp --traddr 192.168.1.20 --trsvcid 4420 \
-    --nqn nqn.2024-01.com.example:data.vol1
-```
-
-Running the same command again is a no-op. Use `--discovery` to add a Discovery
-Controller entry instead (in which case `--nqn` is optional -- it defaults to
-the well-known discovery NQN), and `--host-symname` / an explicit `--hostnqn` to
-write into a new drop-in for a distinct persona rather than the main file. `nvme
-connect-all` (or plain `nvme connect`, which reads the same file by default)
-then picks up whatever is saved.
-
-## Inspecting and validating
+`nvme config create` creates one entry from command line options and adds it
+to the file. You do not have to edit the file by hand:
 
 ```bash
-nvme config show        # render the resolved config as equivalent command lines
-nvme config show -o json   # ... or as structured JSON
-nvme config validate    # parse + validate without connecting to anything
+nvme config create --transport=tcp --traddr=192.168.1.20 --trsvcid=4420 \
+    --nqn=nqn.2024-01.com.example:data.vol1
 ```
 
-Addressing is shown exactly as configured, with no hostname resolution
-attempted, and a persona with no explicit `hostnqn`/`hostid` is shown without
-those fields rather than the system default it would resolve to at connect time.
+If the entry exists already, the command does nothing.
 
-## Migrating from `config.json` / `discovery.conf`
+- `--discovery` adds a Discovery Controller entry. `--nqn` is then optional.
+  The default is the well-known discovery NQN.
+- `--host-symname` or `--hostnqn` writes the entry into a new drop-in file for
+  this host identity, not into the main file.
 
-If you're upgrading from nvme-cli 2.x, the first `nvme connect`, `connect-all`,
-or `discover` call implicitly converts an existing
-`config.json`/`discovery.conf` for you. To do it explicitly instead:
+`nvme connect-all` without options connects all entries of the file. `nvme
+connect` does not read the file. It uses only its command line, or the file
+given with `--config`.
+
+## Show and check the file
 
 ```bash
-nvme config convert          # writes /etc/nvme/nvme-fabrics.conf
-nvme config status           # check what's left to convert, if anything
+nvme config show            # the resolved configuration as nvme connect commands
+nvme config show -o json    # the same as JSON
+nvme config validate        # parse and check the file, without connecting
 ```
 
-On success, each converted legacy file is renamed to `<name>.converted` (a
-symlink back to itself) so a repeat run is safe. `nvme config status` reports
-the on-disk state of both legacy files without changing anything, which is the
-quickest way to confirm there's nothing left over after an upgrade.
+`nvme config show` does not resolve host names. It shows the addresses as they
+are in the file. If an entry has no `hostnqn` or `hostid`, it shows none. It
+does not show the system default that applies at connect time.
+
+## Migrating from config.json and discovery.conf
+
+nvme-cli 3.x converts an existing `config.json` or `discovery.conf` when a
+command reads the configuration for the first time, for example `nvme
+connect-all` without options. `nvme connect` and `nvme discover` with an
+address on the command line do not convert. To convert explicitly:
+
+```bash
+nvme config convert         # writes /etc/nvme/nvme-fabrics.conf
+nvme config status          # shows what is converted
+```
+
+The conversion keeps the original file. It creates a symlink
+`<name>.converted` that points to it. Because of this, a second run does
+nothing, and you can go back to the old file. `nvme config status` shows the
+state of both old files and changes nothing:
+
+```
+/etc/nvme/discovery.conf: present, already converted (/etc/nvme/discovery.conf.converted exists) -- delete both once rollback is no longer a concern
+```
+
+Delete the old file and its symlink when you no longer need to go back. See
+also [Migrating from nvme-cli 2.x to 3.0](Migrating-from-2.x-to-3.0).

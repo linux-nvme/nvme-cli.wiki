@@ -55,9 +55,10 @@ nvme discover -t fc \
 ```
 
 `-a` is the target's Discovery Controller address; `-w` is your host port from
-the previous step. An empty result usually means zoning, not nvme-cli -- confirm
-the target is visible to this host port first, with your FC switch's own tooling
-or the target's own configuration (for example `nvmetcli`).
+the previous step. An empty result is usually a zoning problem, not an
+nvme-cli problem. First check that the target is visible to this host port.
+Use the tools of your FC switch or the configuration of the target (for
+example `nvmetcli`).
 
 ## Connect
 
