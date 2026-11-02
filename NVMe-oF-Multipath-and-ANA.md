@@ -73,7 +73,8 @@ real examples of the second approach, in its "Vendor tuning rules" section.
 ## Watching multipath live with `nvme top`
 
 `nvme top` is an interactive dashboard, similar to the Unix `top` command, for
-NVMe devices and their paths. It needs a terminal; it is not meant for scripts.
+NVMe devices and their paths. It needs a terminal. For scripts, use the JSON
+output (see below).
 
 ```bash
 $ nvme top
@@ -97,11 +98,24 @@ that subsystem:
 Use the up/down arrows or Page Up/Page Down to scroll, **Esc** to go back to the
 subsystem list, and **q** to quit.
 
-`nvme top` is built by default (`-Dtop=enabled`) but is not yet available on the
-Windows build of nvme-cli.
+Since nvme-cli 3.2, `nvme top --output-format=json` takes two samples
+`--delay` seconds apart, prints the rates and counters as one JSON document and
+exits. Use this output in scripts and monitoring tools. See `nvme-top(1)` for
+the fields:
+
+```bash
+$ nvme top --delay=5 --output-format=json
+```
+
+[nvme-mcp](nvme-mcp) builds on this output. It lets an AI agent watch the
+paths, flag unhealthy ones and compare the I/O policies.
+
+`nvme top` is built by default (`-Dtop=enabled`). It is not available on
+Windows and FreeBSD.
 
 ## See also
 
+- [nvme-mcp](nvme-mcp) to watch multipath I/O with an AI agent.
 - [How to set up NVMe-oF autoconnect](How-to-set-up-NVMe-oF-autoconnect) for the
   vendor udev rules that set I/O policy automatically.
 - [How to configure NVMe-oF connections](How-to-configure-NVMe-oF-connections)

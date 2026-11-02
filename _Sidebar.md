@@ -24,6 +24,7 @@
 
 **Monitoring**
 * [NVMe Prometheus Exporter](NVMe-Prometheus-Exporter)
+* [nvme-mcp: watch multipath I/O with an AI agent](nvme-mcp)
 
 **Reference**
 * [Breaking changes](Breaking-changes)
