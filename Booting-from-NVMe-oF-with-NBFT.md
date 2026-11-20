@@ -50,16 +50,56 @@ nvme connect-all --nbft
 ```
 
 It connects through the network interface of the HFI. It records the owner
-`nbft` in the [ownership
+`pre-os` in the [ownership
 registry](NVMe-oF-Ownership-Registry-and-Exclusion-List). Because of this,
-`nvme disconnect-all` does not disconnect the boot volume. `--owner=NAME`
-records another owner.
+`nvme disconnect-all` and `nvme disconnect` do not disconnect the boot volume
+(they need `--owner=pre-os` or `--force`). `--owner=NAME` records another
+owner. nvme-cli 3.0 to 3.2 record the owner as `nbft`; it is the old name of
+`pre-os` and means the same.
+
+## The pre-OS and the OS environment
+
+Since nvme-cli 3.3 the controllers of a host that boots from NVMe-oF follow one
+rule: **the context that connects a controller owns it, and ownership is never
+handed over.**
+
+- The **pre-OS environment** is everything before the real root: the firmware
+  (which writes the NBFT) and the initramfs. Every controller it connects gets
+  the owner `pre-os`, NBFT or not, root file system or not.
+- The **OS environment** is the real root, with systemd and nvme-discoverd. It
+  keeps the pre-OS connections up, reconnects them when they are lost, but
+  never owns or disconnects them, also not at shutdown.
+
+The design is in
+[`libnvme/design/PRE-OS.md`](https://github.com/linux-nvme/nvme-cli/blob/master/libnvme/design/PRE-OS.md).
 
 ### In the initramfs
 
 The initramfs must connect the boot namespace before it can mount the root
 file system. The initramfs generator does this, for example the `nvmf` module
 of dracut. It is not part of nvme-cli.
+
+With nvme-cli 3.3, in the initramfs (`/etc/initrd-release` exists), `nvme`:
+
+- connects with the owner `pre-os` when it is asked to (`connect-all --nbft`
+  does so by default, dracut passes `--owner=pre-os` for every other connect,
+  see below);
+- uses `ctrl_loss_tmo=-1` for pre-OS connections unless one is given, so the
+  root is never given up; vendor defaults (`vendor.d`) do not override it;
+- records every requested connection, also a failed one, in
+  `/run/nvme/pre-os.conf.d/` for the OS environment. NBFT paths are not
+  recorded (the NBFT is still there). **Credentials are never recorded**
+  (DH-HMAC-CHAP secrets, inline TLS keys): load them into the kernel keyring,
+  in the OS with [nvme-keysd](nvme-keysd).
+
+dracut has to pass `--owner=pre-os` to the connects that are not from the NBFT
+(Fibre Channel, `rd.nvmf.discover=`, `nvme-fabrics.conf`); it checks
+`nvme connect-all --help` for `pre-os`. dracut then also disconnects the pre-OS
+controllers in the shutdown initramfs, after the root is unmounted, so the
+target sees a clean disconnect. This is
+[dracut-ng/dracut#2825](https://github.com/dracut-ng/dracut/pull/2825), which
+is not merged yet; the fixes dracut needs for nvme-cli 3 at all are
+[dracut-ng/dracut#2820](https://github.com/dracut-ng/dracut/pull/2820).
 
 ### After the switch to the root file system
 
@@ -68,10 +108,15 @@ multipath. Then the host must connect the NBFT controllers again later. How
 this works depends on the nvme-cli version and build:
 
 - **nvme-discoverd** (built by default since nvme-cli 3.2): it reads the NBFT
-  at start and connects its controllers. `nbft = true` in the `[Global]`
-  section of `nvme-discoverd.conf` controls this. It is the default. It
-  retries a failed connection, for example when an HFI comes up late. It
-  works with any network management. See [nvme-discoverd](nvme-discoverd).
+  at start and connects its controllers. Since 3.3 it also takes the entries
+  of `/run/nvme/pre-os.conf.d/` and what a pre-OS discovery controller lists.
+  It connects them with the owner `pre-os` and the parameters the pre-OS
+  environment used, never disconnects their I/O controllers and does not
+  apply the exclusion list to them. `pre-os = true` in the `[Global]` section
+  of `nvme-discoverd.conf` controls this (`nbft` is its old name). It is the
+  default. It retries a failed connection, for example when an HFI comes up
+  late. It works with any network management. See
+  [nvme-discoverd](nvme-discoverd).
 - **Legacy autoconnect** (built when nvme-discoverd is not built): the
   NetworkManager dispatcher script `80-nvmf-connect-nbft.sh` starts
   `nvmf-connect-nbft.service` when an NBFT interface comes up. The service
@@ -79,10 +124,29 @@ this works depends on the nvme-cli version and build:
   systemd-networkd. On a host without NetworkManager, a late HFI is not
   connected.
 
+### Which initramfs works with which OS
+
+| Initramfs | Owner it records | In the OS (nvme-cli 3.3, nvme-discoverd) |
+|---|---|---|
+| nvme-cli 2.x | none | NBFT paths are still pre-OS (from the NBFT); other paths are adopted by nvme-discoverd |
+| nvme-cli 3.0 to 3.2 | `nbft` for `connect-all --nbft` | same as `pre-os` |
+| nvme-cli 3.3, dracut without `--owner=pre-os` | `pre-os` for the NBFT only | Fibre Channel and configured paths have no owner: nvme-discoverd adopts them and disconnects them at shutdown, as before |
+| nvme-cli 3.3, dracut with `--owner=pre-os` | `pre-os` for all | all kept, none disconnected |
+
+Update dracut and rebuild the initramfs together with nvme-cli.
+
 ## Network interface names
 
-The initramfs names the network interfaces of the HFIs `nbft0`, `nbft1`, and
-so on. The udev rule `65-persistent-net-nbft.rules` keeps these names after
+How the network interfaces of the HFIs are named depends on the model:
+
+| | Legacy (dracut without `--owner=pre-os`) | Pre-OS model |
+|---|---|---|
+| Interface name | renamed to `nbft0`, `nbft1`, ... by the initramfs | kept as the kernel named it; nvme finds the HFI by its MAC address |
+| NetworkManager | profiles "NBFT connection HFI ..." | nm-initrd-generator reads the NBFT itself (NetworkManager 1.60 or later for libnvme 3, [NetworkManager!2597](https://gitlab.freedesktop.org/NetworkManager/NetworkManager/-/merge_requests/2597)) |
+| systemd-networkd | `ip=` by the `nbftN` name | dracut writes a `.network` file that matches the MAC address (and a `.netdev` for a VLAN) |
+| network-legacy (dracut) | `nbftN` | still `nbftN` |
+
+The udev rule `65-persistent-net-nbft.rules` keeps the `nbftN` names after
 the switch to the root file system, so that udev does not rename them.
 nvme-cli installs this rule with every NVMe-oF build.
 

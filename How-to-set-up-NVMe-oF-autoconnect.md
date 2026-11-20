@@ -38,7 +38,7 @@ yourself if you use TLS.
 | `70-nvmf-autoconnect.rules` | udev | Triggers `nvmf-connect@.service` on discovery events. |
 | `65-persistent-net-nbft.rules` | udev | Keeps NBFT network interface names stable. |
 | `80-nvmf-connect-nbft.sh` | NetworkManager dispatcher | Starts NBFT connect when a late interface comes up. |
-| `70-nvmf-autoconnect.conf` | dracut | Adds the udev rule above to the initramfs. |
+| `70-nvmf-autoconnect.conf` | dracut | Adds the udev rule above to the initramfs. Installed only with the udev/systemd autoconnect. |
 
 ## Autoconnect at boot
 
@@ -103,11 +103,18 @@ the initramfs, so NBFT connections can be made before the real root filesystem
 is mounted. This matters for boot-from-SAN: the root filesystem itself may be on
 the namespace being connected.
 
+**Switching to nvme-discoverd:** a build with nvme-discoverd (the default since
+3.2) does not install `70-nvmf-autoconnect.conf` or the udev rule. Package
+updates remove them, but a host that had an earlier source install (`meson
+install`) keeps the old files in `/usr/lib/dracut/dracut.conf.d/` and
+`/usr/lib/udev/rules.d/`. dracut then still puts the legacy rule into the
+initramfs. Remove both files and rebuild the initramfs.
+
 ## Connection ownership
 
 Every connection these mechanisms make is tagged with `--owner=autoconnect` in
-the NVMe ownership registry (`nvme connect-all --nbft` defaults to owner `nbft`
-instead, unless `--owner` is given explicitly). In nvme-cli 3.0, `nvme
+the NVMe ownership registry (`nvme connect-all --nbft` defaults to owner `pre-os`
+instead, unless `--owner` is given explicitly; nvme-cli 3.0 to 3.2 call it `nbft`). In nvme-cli 3.0, `nvme
 disconnect-all` with no arguments only disconnects controllers with no recorded
 owner. It leaves these autoconnected controllers alone. See
 [Migrating from nvme-cli 2.x to 3.0](Migrating-from-2.x-to-3.0) for
